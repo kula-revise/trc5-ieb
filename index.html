@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Putting It Together | Coming to Terms with the Past | Kula Revise</title>
+<style>
+  /* ============================================================
+     KULA SOURCE ENGINE v3: TOKEN CONTRACT
+     This file is fixed mechanism. Do not edit it per series.
+     A skin sets the THIRTEEN identity variables in the block below
+     and nothing else is required of it.
+
+     Two accents, split by job:
+       --a1  accent one: navigation, progress, emphasis, option letters,
+             the primary button, the story date. The "structure" accent.
+       --a2  accent two: anything the learner earned. Correct answers,
+             the running summary, breakdown bars, key facts, the last
+             story line. The "reward" accent.
+     Set --a1-rgb / --a2-rgb to the SAME colours as r,g,b (no #), because
+     the tints, washes and shadows are built from them.
+     ============================================================ */
+
+  :root {
+    /* ---- THE IDENTITY CONTRACT. A skin overrides these thirteen. ---- */
+    --sand:  #F2E9D9;   /* page background */
+    --paper: #FBF6EB;   /* cards */
+    --cut:   #FFFCF4;   /* insets, sources, carousels */
+    --ink:   #1B2A33;   /* body text */
+    --clay:  #A5341B;   /* stage tags, quiet labels */
+    --fade:  #7B7263;   /* muted text, captions */
+    --a1: #B4622D;   --a1-rgb: 180,98,45;
+    --a2: #1F6B58;   --a2-rgb: 31,107,88;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+
+    /* ---- DERIVED TOKENS. A skin should not need to touch these. ----
+       They exist because the engine used to hardcode fourteen literal
+       colours, which is what made every glossary definition and every
+       source expander invisible in dark mode. Everything below now
+       tracks the identity variables above, so a skin that sets --fade
+       and --ink correctly gets a readable dark mode for free. ---- */
+    --muted:      var(--fade);          /* secondary body text: kt-def, toggle-body, disc-body, cover-line */
+    --hair:       rgba(0,0,0,0.12);     /* progress track, quiet rules */
+    --hair-strong:rgba(0,0,0,0.28);     /* dashed divider inside an expander */
+    --on-ink:     var(--paper);         /* text sitting on an --ink ground */
+    --on-a1:      var(--paper);         /* text sitting on an --a1 ground */
+    --on-a2:      var(--paper);         /* text sitting on an --a2 ground */
+    --ink-deep:   #12202a;              /* --ink one step darker, button hover */
+    --a2-deep:    #164C3F;              /* --a2 one step darker, button hover */
+    --ok-bg:      rgba(var(--a2-rgb),0.13);  /* a correct option, a placed item */
+    --no-bg:      rgba(165,52,27,0.13);      /* a wrong option, a misplaced item */
+    /* Skill chips. a = the entry-level skill (Comprehend, Stand, Recall).
+       b = the middle skill (Apply, Evidence, Understand). c = unassessed instinct.
+       The top skill (Evaluate, Weigh, Apply) sits on a solid accent ground. */
+    --chip-a-bg: rgba(var(--a1-rgb),0.16);  --chip-a-fg: var(--a1);
+    --chip-b-bg: rgba(var(--a2-rgb),0.16);  --chip-b-fg: var(--chip-ink);
+    --chip-c-bg: rgba(0,0,0,0.06);
+    --scrim:  rgba(8,25,30,0.5);       /* modal backdrop */
+    --inset:  rgba(255,255,255,0.4);    /* sort column well */
+
+    /* Legacy aliases. Older skins and the quiz shell reference these. */
+    --copper: var(--a1);
+    --malachite: var(--a2);
+  }
+
+  /* ---- DARK MODE TOKEN RE-POINT ---------------------------------------
+     The skin supplies body.dark values for the thirteen identity variables.
+     Everything derived re-points here, once, for every unit. This is the
+     engine-level fix for the three defects logged in MOBILE_FIXES_HANDOVER:
+     a skin no longer needs the patch block at all.
+     ------------------------------------------------------------------- */
+  body.dark {
+    --muted:      var(--fade);
+    --hair:       rgba(255,255,255,0.14);
+    --hair-strong:rgba(255,255,255,0.26);
+    --on-ink:     var(--sand);
+    --on-a1:      var(--sand);
+    --on-a2:      var(--sand);
+    --ink-deep:   var(--ink);
+    --a2-deep:    var(--a2);
+    --ok-bg:      rgba(var(--a2-rgb),0.20);
+    --no-bg:      rgba(var(--a1-rgb),0.18);
+    --chip-a-bg:  rgba(var(--a1-rgb),0.22);  --chip-a-fg: var(--ink);
+    --chip-b-bg:  rgba(var(--a2-rgb),0.22);  --chip-b-fg: var(--ink);
+    --chip-c-bg:  rgba(255,255,255,0.10);
+    --scrim:  rgba(0,0,0,0.62);
+    --inset:  rgba(255,255,255,0.05);
+  }
+  /* Key term chips keep a visible edge once the ground inverts. */
+  body.dark .kt-term { border-color: var(--hair-strong); }
+  body.dark .kt-term summary { color: var(--ink); }
+  body.dark .kt-label { border-top-color: var(--hair-strong); }
+
+  /* ---- MODE TOGGLE. Fixed bottom right, 44px minimum tap target. ---- */
+  .mode-toggle {
+    position: fixed; bottom: 0.9rem; right: 0.9rem; z-index: 40;
+    display: flex; align-items: center; gap: 0.4rem;
+    font-family: var(--sans); font-size: 0.66rem; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 0.62rem 0.75rem; min-height: 44px;
+    background: var(--paper); color: var(--fade);
+    border: 1px solid var(--hair-strong); cursor: pointer;
+    box-shadow: 0 2px 12px var(--scrim);
+  }
+  .mode-toggle:hover { color: var(--ink); border-color: var(--a1); }
+  .mode-toggle:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+  .mode-toggle svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  @media (max-width: 520px) {
+    .mode-toggle { min-height: 44px; padding: 0.62rem 0.7rem; font-size: 0.64rem; }
+  }
+  @media print { .mode-toggle { display: none; } }
+
+  /* ---- STICKY HEADER AT 360px --------------------------------------
+     .top-meta is a flex row and flex children default to min-width auto,
+     so at 360px the eyebrow and the step counter used to overlap. The
+     eyebrow now takes the free space and truncates rather than pushing
+     the counter off. Renders correctly at 375px and above either way,
+     which is why this was missed. 360 is common on mid-range Android.
+     ----------------------------------------------------------------- */
+  .top-meta { gap: 0.7rem; flex-wrap: nowrap; }
+  .top-meta > * { min-width: 0; }
+  .top-meta #lesson-tag, .top-meta .top-label {
+    flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .top-meta .top-count { flex: 0 0 auto; white-space: nowrap; }
+  @media (max-width: 380px) {
+    .top-meta { font-size: 0.62rem; letter-spacing: 0.09em; }
+  }
+
+/* COMING TO TERMS WITH THE PAST: inscription
+
+   The metaphor is the Wall of Names at Freedom Park: 697 metres of stone with
+   75 000 names cut into it, and an argument about who was left off. This unit
+   is about a country deciding what to write down and what to leave out, so the
+   identity is carved rather than printed.
+
+   Register check, and the tightest constraint first. Coming of Democracy is the
+   OTHER strand of this same IEB topic and holds Minute and Margin, which is a
+   record identity: dark navy, orange and green, the look of a document being
+   kept. Two strands of one topic must feel like different products, so this one
+   stays away from paper, files, minutes and typewriting altogether. Crisis of
+   Apartheid holds Drawing Office and sits next to it in the same paper, so no
+   crossed rule and no aubergine. Vietnam holds cream and serif, Black
+   Consciousness manila and typewriter mono, Black Power the placard press, US
+   Civil Rights the newspaper column, Congo the ore seam, Angola cool slate with
+   mono labels, Cold War the 45 degree hatch, Stalin sage green.
+
+   House grammar held, all five:
+     1. the ground is ruled linearly at very low opacity
+     2. one accent per card
+     3. labels are filled and tracked
+     4. edges stay intact, nothing clipped
+     5. sans display over a serif body
+
+   Signature moves, each absent from the register:
+     - a horizontal course rule, wide and shallow, like stone laid in courses
+     - the card accent is an INCISED head rule: a dark hairline with a light
+       line under it, so the edge reads as cut into the surface rather than
+       printed on it. Nothing else in the register uses an inset shadow
+     - sources are recessed panels with a chiselled left edge
+     - bottle green with copper, a pairing nothing else holds
+
+   Palette rationale, and this one was chosen by eye rather than argued from the
+   metaphor. Three earlier attempts are worth recording so nobody repeats them.
+   Slate blue-green with brass measured fine and read as a quieter Angola. Warm
+   bone with haematite went sepia, because having picked a warm accent I also
+   warmed the ground, the ink and both greys, so nothing was left neutral for the
+   accent to sit against. Neutralising the field fixed the sepia and left
+   something correct and drab.
+
+   What works is cool structure with a warm reward. The structure accent appears
+   on every border, plate and head rule, so it sets the temperature of the whole
+   page; the reward accent appears rarely, so it can be hot without taking over.
+   Deep bottle green carries the structure and copper marks anything the learner
+   earned. In dark mode the green lifts to a soft jade and the copper to a warm
+   amber, which is the best inversion of the four candidates tested.
+
+   Two collisions checked rather than assumed. Stalin holds sage green and
+   Vietnam holds sage with teal, and both are pale, cool and low in saturation;
+   this is a deep saturated bottle green used as an accent on a near-neutral
+   ground, not a green ground. Congo's Ore Seam is warm and coppery, and it is
+   warm by radial wash across the whole surface, where copper here is a small
+   accent on eight or nine elements per screen.
+*/
+
+:root {
+  --sand:  #DCF0F4;   /* page: chromatic, not stone */
+  --paper: #F6FDFE;   /* cards: cut face */
+  --cut:   #C2E3EA;   /* insets, sources, carousels */
+  --ink:   #08191E;
+  --clay:  #3E585E;   /* stage tags, quiet labels */
+  --fade:  #486268;
+  /* bottle green for the structure, copper for anything the learner earned */
+  --a1: #00657A;  --a1-rgb: 0,101,122;
+  --a2: #B51554;  --a2-rgb: 181,21,84;
+  /* The interpret and understand chips put --a2 on a tint of itself and measured 4.32.
+     One step darker clears 4.5 and is used for the chip text only. */
+  --chip-ink: #A81450;
+  /* The two hover steps are derived, not identity. Left in the engine block
+     they kept the engine's bottle green against this skin's copper. */
+  --ink-deep: #03121A;
+  --a2-deep:  #950F44;
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+
+/* 1. Ground: stone laid in courses. Linear like the family, horizontal at a
+      much wider pitch than Depot's, and paired with a hairline so the course
+      reads as a joint rather than as a ruled line. */
+body {
+  font-family: var(--serif) !important;
+  background-image:
+    repeating-linear-gradient(0deg,
+      transparent 0 63px,
+      rgba(8,25,30,0.055) 63px 64px,
+      rgba(255,255,255,0.55) 64px 65px,
+      transparent 65px 66px) !important;
+}
+h1, h2, h3 {
+  font-family: var(--sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.006em !important;
+}
+
+/* 2. Cards: square, hairline, one accent at the head, incised rather than
+      applied. The dark line and the light line under it are the whole move. */
+.card, .source, .stat-wrap, .carousel, .kt {
+  border-radius: 0 !important;
+  border: 1px solid rgba(0,101,122,0.24) !important;
+  box-shadow: none !important;
+}
+.card, .stat-wrap, .carousel {
+  border-top: 3px solid var(--a1) !important;
+  box-shadow: inset 0 3px 0 0 rgba(255,255,255,0.75) !important;
+}
+
+/* 3. Labels: filled slate plates, uppercase, tracked wide like a cut caption. */
+.stage-tag, .kt-label, .expl-label, .pop-label {
+  font-family: var(--sans) !important;
+  font-weight: 600 !important;
+  font-size: 0.63rem !important;
+  letter-spacing: 0.15em !important;
+  text-transform: uppercase !important;
+  background: var(--a1) !important;
+  color: var(--sand) !important;
+  border-radius: 0 !important;
+  padding: 0.26rem 0.66rem !important;
+  display: inline-block;
+}
+.cover-eyebrow, .results-eyebrow, .top-meta {
+  font-family: var(--sans) !important;
+  color: var(--clay) !important;
+  letter-spacing: 0.11em !important;
+}
+.marks {
+  font-family: var(--sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--a2) !important;
+}
+
+/* 4. A source is recessed: sunk panel, chiselled left edge, edges intact. */
+.source {
+  background: var(--cut) !important;
+  border: 1px solid rgba(0,101,122,0.32) !important;
+  border-left: 6px solid var(--a1) !important;
+  border-radius: 0 !important;
+  padding: 1.2rem 1.25rem !important;
+  box-shadow: inset 2px 2px 5px rgba(8,25,30,0.11) !important;
+}
+.source, .source p, .source li { font-family: var(--serif) !important; }
+.source-attr {
+  font-family: var(--sans) !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  text-transform: none !important;
+  color: var(--ink) !important;
+  background: transparent;
+  border-bottom: 1px solid rgba(0,101,122,0.38);
+  border-radius: 0;
+  padding: 0 0 0.6rem 0;
+  margin-bottom: 0.92rem;
+}
+.toggle-btn {
+  font-family: var(--sans) !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--a1) !important;
+  color: var(--a1) !important;
+  letter-spacing: 0.03em !important;
+}
+
+/* 5. Cover flourish: a cut course, deep line over highlight, at full width. */
+.header-block::before, .cover-arc, .cover-fan { display: none !important; }
+.rule, .cover-rule, .flourish, .story-rule {
+  width: 188px !important;
+  height: 6px !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg,
+      var(--a1) 0 3px,
+      rgba(255,255,255,0.8) 3px 5px,
+      transparent 5px 6px) !important;
+  background-repeat: no-repeat !important;
+}
+
+/* The engine reveals the three cover lines as inline spans on a stagger, which
+   runs them together as one filling paragraph. Each span gets its own line so
+   they arrive one at a time. The engine is untouched: only display changes. */
+.cover-line {
+  font-style: normal !important;
+  color: var(--clay) !important;
+  min-height: 9rem;
+  max-width: 32rem;
+}
+.cover-line span {
+  display: block;
+  margin-bottom: 0.85rem;
+  transition: opacity 0.55s ease, transform 0.55s ease !important;
+  transform: translateY(5px);
+}
+.cover-line span.vis { transform: translateY(0); }
+.cover-line span:last-child { color: var(--ink); font-weight: 600; }
+@media (max-width: 520px) { .cover-line { min-height: 12rem; } }
+
+.cover-title, .q-text, .story-line, .story-num { font-family: var(--sans) !important; }
+.chip {
+  border-radius: 0 !important;
+  font-family: var(--sans) !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* 6. Buttons */
+.btn-begin {
+  background: var(--a1) !important;
+  color: var(--sand) !important;
+  border: 2px solid var(--a1) !important;
+  border-radius: 0 !important;
+  font-family: var(--sans) !important;
+  font-weight: 600 !important;
+}
+.btn-begin:hover { background: #004A5C !important; border-color: #004A5C !important; }
+.primary-btn, .secondary-btn, .section-btn, .primary-btn-small {
+  border-radius: 0 !important;
+  font-family: var(--sans) !important;
+}
+
+.stat-num {
+  color: var(--a1) !important;
+  font-family: var(--sans) !important;
+  font-weight: 700 !important;
+}
+.stat-label { color: var(--clay) !important; font-family: var(--sans) !important; }
+
+/* Figures. Caption reads left at a measure that holds on a phone. */
+.figure figcaption {
+  text-align: left !important;
+  max-width: 34rem;
+  margin-left: auto; margin-right: auto;
+  font-family: var(--sans) !important;
+  font-size: 0.82rem !important;
+  color: var(--clay) !important;
+  border-top: 2px solid var(--a1);
+  padding-top: 0.6rem;
+}
+.figure img, .figure svg {
+  border: 1px solid rgba(0,101,122,0.42) !important;
+  border-radius: 0 !important;
+}
+/* Original illustrations are inline SVG so they inherit the thirteen tokens and
+   invert with the rest of the page. They need the same box the photographs get. */
+.figure svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin: 0 auto;
+  background: var(--paper);
+  font-family: var(--sans);
+}
+.figure svg text { fill: var(--ink); }
+
+/* ---- DARK MODE ------------------------------------------------------------
+   The same thirteen, and the two engine rules the token re-point cannot rescue.
+   engine/tokens.css re-points every DERIVED token, so the legacy state-colour
+   patch block is redundant for options, chips and explanations. It cannot help
+   where the engine uses --ink or --sand directly as a BACKGROUND, because those
+   two are meant to flip. Audited: .primary-btn and .chip-apply are the two that
+   invert into a light slab on a dark page.
+
+   --fade is chosen to clear 7 to 1 against --paper, because it is what --muted
+   inherits and --muted is every expander body. Measured at 8.6 against --paper and 7.4 against --cut, which is the
+   ground it actually sits on inside a source expander. */
+body.dark {
+  --sand:  #04161C;
+  --paper: #0A2630;
+  --cut:   #113842;
+  --ink:   #DFF6FA;
+  --clay:  #8BB0B9;
+  --fade:  #A9CDD6;
+  --a1: #2AD9F0;  --a1-rgb: 42,217,240;
+  --a2: #FF6B9D;  --a2-rgb: 255,107,157;
+  /* On a dark ground a hover step goes lighter, not deeper. */
+  --ink-deep: #FFFFFF;
+  --a2-deep:  #FF9BBC;
+}
+body.dark {
+  background-image:
+    repeating-linear-gradient(0deg,
+      transparent 0 63px,
+      rgba(0,0,0,0.35) 63px 64px,
+      rgba(223,246,250,0.07) 64px 65px,
+      transparent 65px 66px) !important;
+}
+body.dark .card, body.dark .source, body.dark .stat-wrap,
+body.dark .carousel, body.dark .kt { border-color: rgba(42,217,240,0.28) !important; }
+body.dark .card, body.dark .stat-wrap, body.dark .carousel {
+  box-shadow: inset 0 3px 0 0 rgba(0,0,0,0.45) !important;
+}
+body.dark .source {
+  border-left-color: var(--a1) !important;
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,0.40) !important;
+}
+body.dark .source-attr { border-bottom-color: rgba(42,217,240,0.36); }
+body.dark .stage-tag, body.dark .kt-label,
+body.dark .expl-label, body.dark .pop-label { color: #04161C !important; }
+body.dark .btn-begin { color: #04161C !important; }
+body.dark .btn-begin:hover { background: #6FE6F6 !important; border-color: #6FE6F6 !important; }
+body.dark .rule, body.dark .cover-rule, body.dark .flourish, body.dark .story-rule {
+  background-image:
+    linear-gradient(180deg,
+      var(--a1) 0 3px,
+      rgba(0,0,0,0.5) 3px 5px,
+      transparent 5px 6px) !important;
+}
+body.dark .figure img { filter: brightness(0.9) contrast(1.02); }
+body.dark .figure img, body.dark .figure svg { border-color: rgba(42,217,240,0.44) !important; }
+
+body.dark .primary-btn {
+  background: var(--cut) !important;
+  color: var(--ink) !important;
+  border: 1px solid rgba(42,217,240,0.38) !important;
+}
+body.dark .primary-btn:hover { background: #12333D !important; }
+body.dark .primary-btn .btn-title { color: var(--ink) !important; }
+body.dark .primary-btn .btn-sub   { color: var(--fade) !important; }
+body.dark .primary-btn .btn-num,
+body.dark .primary-btn .btn-arrow { color: var(--a1) !important; }
+body.dark .chip-apply {
+  background: rgba(223,246,250,0.16) !important;
+  color: var(--ink) !important;
+}
+/* Light serif at 0.95rem thins out on a dark ground, and the explanation block
+   is the longest reading on any screen. */
+body.dark .expl-text, body.dark .disc-body { color: var(--ink) !important; }
+body.dark .expl-text { font-size: 1rem !important; line-height: 1.75 !important; }
+
+/* The toggle is fixed bottom right and lands on Continue on a short viewport.
+   Kept above the 44px tap minimum at 360px. */
+.mode-toggle {
+  bottom: 1rem; right: 1rem;
+  border-radius: 0 !important;
+  font-family: var(--sans) !important;
+  min-height: 44px;
+  min-width: 44px;
+}
+body { padding-bottom: 4.5rem !important; }
+@media (max-width: 520px) {
+  .mode-toggle { bottom: 0.7rem; right: 0.7rem; padding: 0.5rem 0.7rem; font-size: 0.62rem; }
+}
+@media (max-width: 380px) {
+  .top-meta { min-width: 0; }
+  .source { padding: 1rem 0.95rem !important; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      repeating-linear-gradient(90deg, rgba(var(--a1-rgb),0.05) 0 1px, transparent 1px 5px),
+      radial-gradient(ellipse at top right, rgba(var(--a1-rgb),0.10) 0%, transparent 58%),
+      radial-gradient(ellipse at bottom left, rgba(var(--a2-rgb),0.09) 0%, transparent 58%),
+      var(--sand);
+    padding: 1.6rem 1rem 3rem;
+    font-family: var(--serif);
+    color: var(--ink); line-height: 1.6; -webkit-text-size-adjust: 100%;
+    -webkit-user-select: none; user-select: none;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  .top-bar { margin-bottom: 1.6rem; }
+  .top-meta { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--a2); font-weight: 700; margin-bottom: 0.55rem; gap: 0.7rem; flex-wrap: nowrap; }
+  /* Flex children default to min-width auto, so at 360px the eyebrow and the
+     step counter used to overlap. The eyebrow takes the free space and
+     truncates instead of pushing the counter off the row. */
+  .top-meta > * { min-width: 0; }
+  .top-meta #lesson-tag, .top-meta .top-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-meta .top-count { flex: 0 0 auto; white-space: nowrap; }
+  @media (max-width: 380px) { .top-meta { font-size: 0.62rem; letter-spacing: 0.09em; } }
+  .top-count { color: var(--fade); font-weight: 500; letter-spacing: 0.04em; text-transform: none; }
+  .track { height: 3px; background: var(--hair); overflow: hidden; }
+  .fill { height: 100%; background: var(--a1); transition: width 0.35s ease; width: 0%; }
+
+  /* Cover */
+  .cover { text-align: center; padding: 1.2rem 0 1rem; }
+  .cover-eyebrow { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--clay); font-weight: 700; margin-bottom: 1.4rem; }
+  .cover-title { font-size: clamp(2.3rem,7vw,3.6rem); font-weight: 800; line-height: 1.03; letter-spacing: -0.025em; margin-bottom: 1.3rem; }
+  .flourish { width: 92px; height: 9px; margin: 0 auto 1.6rem;
+    background:
+      radial-gradient(circle at 9px 4.5px, var(--a1) 0 4px, transparent 4.5px),
+      radial-gradient(circle at 46px 4.5px, var(--a1) 0 4px, transparent 4.5px),
+      radial-gradient(circle at 83px 4.5px, var(--a1) 0 4px, transparent 4.5px); }
+  .cover-line { font-size: 1.16rem; line-height: 1.7; color: var(--muted); font-style: italic; max-width: 30rem; margin: 0 auto 2rem; min-height: 5.5rem; }
+  .cover-line span { opacity: 0; transition: opacity 0.5s ease; }
+  .cover-line span.vis { opacity: 1; }
+  .cover-time { font-family: var(--sans); font-size: 0.8rem; color: var(--fade); margin-top: 1.4rem; letter-spacing: 0.02em; }
+  .btn-begin { font-family: var(--sans); display: inline-flex; align-items: center; gap: 0.8rem; padding: 1.05rem 2.2rem; background: var(--ink); color: var(--on-ink); border: none; cursor: pointer; font-size: 1.12rem; font-weight: 700; }
+  .btn-begin:hover { background: var(--ink-deep); }
+  /* The arrow takes the button's own text colour. Painted --a1 it disappears on
+     any skin that also makes the Begin button --a1 or close to it. */
+  .btn-begin .sa { color: currentColor; font-size: 1.3rem; }
+  .skip-link { display: block; margin: 1.6rem auto 0; background: transparent; border: none; color: var(--fade); font-family: var(--sans); font-size: 0.84rem; cursor: pointer; text-decoration: underline; }
+
+  /* Story hook */
+  .story { padding: 0.6rem 0 0.4rem; min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
+  .story-num { font-family: var(--serif); font-size: clamp(2.6rem,9vw,4rem); font-weight: 800; color: var(--a1); line-height: 1; letter-spacing: -0.02em; }
+  .story-unit { font-family: var(--sans); font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fade); font-weight: 700; margin-top: 0.5rem; }
+  .story-rule { width: 100%; height: 1px; background: var(--hair-strong); margin: 1.4rem 0 1.6rem; }
+  .story-line { font-size: 1.24rem; line-height: 1.66; margin-bottom: 1.05rem; opacity: 0; transform: translateY(6px); transition: opacity 0.55s ease, transform 0.55s ease; }
+  .story-line.vis { opacity: 1; transform: translateY(0); }
+  .story-line.last { color: var(--a2); font-style: italic; font-weight: 600; }
+
+  /* Content cards */
+  .card { background: var(--paper); border: 1px solid var(--hair); border-left: 5px solid var(--a1); padding: 1.7rem 1.5rem; margin-bottom: 1.3rem; }
+  .stage-tag { font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--clay); font-weight: 700; margin-bottom: 0.9rem; }
+  .card h2 { font-family: var(--sans); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 0.9rem; }
+  .card p { font-size: 1.04rem; line-height: 1.74; margin-bottom: 0.9rem; }
+  .card p:last-child { margin-bottom: 0; }
+  .key { color: var(--a2); font-weight: 700; }        /* one emphasis colour, body face kept */
+  .card strong { color: var(--a2); font-weight: 700; }
+  .pull { border-left: 4px solid var(--a2); padding: 0.15rem 0 0.15rem 1rem; font-weight: 600; color: var(--ink); margin: 1.15rem 0; font-style: italic; }
+  .figure { margin: 1rem 0 0.3rem; }
+  .figure img { display: block; height: auto; border: 1px solid var(--hair-strong); margin: 0 auto; }
+  .figure.wide img { width: 100%; max-width: 460px; }
+  .figure.portrait img { width: 100%; max-width: 320px; }
+  .figure figcaption { font-family: var(--serif); font-size: 0.82rem; color: var(--fade); margin-top: 0.5rem; line-height: 1.55; text-align: center; }
+
+  /* Carousel */
+  .car-wrap { margin: 0.4rem 0 0; }
+  .car-prompt { font-family: var(--sans); font-size: 0.82rem; color: var(--a2); font-weight: 700; margin-bottom: 0.8rem; }
+  .car-frame { background: var(--cut); border: 1px solid var(--hair); border-top: 3px solid var(--a1); padding: 1.4rem 1.35rem; min-height: 8.5rem; display: flex; align-items: center; }
+  .car-card { font-size: 1.06rem; line-height: 1.7; width: 100%; }
+  .car-card .cc-lead { font-family: var(--sans); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--clay); display: block; margin-bottom: 0.5rem; }
+  .car-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 0.9rem; gap: 1rem; }
+  .car-dots { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .car-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair-strong); }
+  .car-dot.read { background: var(--a2); }
+  .car-dot.here { outline: 2px solid var(--a1); outline-offset: 2px; }
+  .car-count { font-family: var(--sans); font-size: 0.78rem; color: var(--fade); font-weight: 600; }
+  .car-btns { display: flex; gap: 0.5rem; }
+  .car-btn { font-family: var(--sans); width: 2.4rem; height: 2.4rem; background: var(--paper); border: 1px solid var(--hair-strong); color: var(--ink); font-size: 1.1rem; cursor: pointer; }
+  .car-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+  /* Stat strip */
+  .stat-strip { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 0.8rem; margin: 0.5rem 0 0.2rem; }
+  .stat { background: var(--cut); border: 1px solid var(--hair); border-top: 3px solid var(--a2); padding: 1.1rem 0.7rem; text-align: center; }
+  .stat-num { font-family: var(--serif); font-size: 2rem; font-weight: 800; color: var(--a2); line-height: 1; letter-spacing: -0.02em; }
+  .stat-label { font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--fade); margin-top: 0.5rem; line-height: 1.4; }
+
+  /* Key terms + memory boxes (collapsed) */
+  /* Key terms strip: label + individual expandable chips */
+  .kt { margin-top: 1.3rem; }
+  .kt-label { font-family: var(--sans); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--a1); padding-top: 0.85rem; border-top: 1px dashed var(--hair-strong); }
+  .kt-row { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.85rem; }
+  .kt-term { border: 1px solid var(--hair-strong); background: transparent; }
+  .kt-term summary { font-family: var(--sans); font-size: 0.92rem; font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; padding: 0.55rem 0.85rem; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .kt-term summary::-webkit-details-marker { display: none; }
+  .kt-term summary::after { content: "+"; color: var(--a1); font-weight: 800; font-size: 1.05rem; }
+  .kt-term[open] { display: block; width: 100%; }
+  .kt-term[open] summary::after { content: "\2212"; }
+  .kt-def { font-size: 0.94rem; line-height: 1.62; color: var(--muted); padding: 0 0.85rem 0.75rem; }
+
+  /* Remember box (collapsed) */
+  .remember { margin-top: 0.9rem; border-top: 1px dashed var(--hair-strong); padding-top: 0.7rem; }
+  .remember summary { font-family: var(--sans); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--a1); cursor: pointer; list-style: none; }
+  .remember summary::-webkit-details-marker { display: none; }
+  .remember summary::before { content: "+ "; font-weight: 800; }
+  .remember[open] summary::before { content: "\2212 "; }
+  .remember .disc-body { font-size: 0.96rem; line-height: 1.68; color: var(--muted); margin-top: 0.6rem; background: rgba(var(--a2-rgb),0.06); border-left: 3px solid var(--a2); padding: 0.7rem 0.9rem; }
+
+  /* Sources */
+  .source { position: relative; background: var(--cut); border: 1px solid var(--hair); border-top: 3px solid var(--a2); box-shadow: 6px 6px 0 rgba(var(--a2-rgb),0.13); padding: 1.2rem 1.3rem; margin: 1.15rem 0 1.6rem; }
+  .source-attr { font-family: var(--sans); font-size: 0.8rem; color: var(--clay); font-weight: 600; margin-bottom: 0.75rem; line-height: 1.5; }
+  .source-body { font-size: 1.02rem; line-height: 1.74; }
+  .source-body em { color: var(--a2); font-style: italic; }
+  .toggle-btn { font-family: var(--sans); background: transparent; border: none; color: var(--a1); cursor: pointer; font-size: 0.88rem; font-weight: 600; text-decoration: underline; padding: 0.7rem 0 0; }
+  .toggle-body { display: none; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed var(--hair-strong); font-size: 0.94rem; color: var(--muted); line-height: 1.66; }
+  .toggle-body.open { display: block; }
+
+  /* Questions */
+  .q-text { font-size: 1.16rem; line-height: 1.5; font-weight: 600; margin-bottom: 1.2rem; }
+  .options { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.2rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.85rem; padding: 1rem 1.05rem; background: var(--sand); border: 1px solid var(--hair); cursor: pointer; font-family: var(--serif); text-align: left; font-size: 0.99rem; line-height: 1.55; color: var(--ink); width: 100%; }
+  .option:hover:not(:disabled) { background: var(--cut); border-color: var(--a1); }
+  .option:disabled { cursor: default; }
+  .option.selected { background: var(--cut); border-color: var(--a1); border-width: 2px; padding: 0.94rem 0.99rem; }
+  .option.correct { background: var(--ok-bg); border-color: var(--a2); border-width: 2px; padding: 0.94rem 0.99rem; }
+  .option.wrong { background: var(--no-bg); border-color: var(--clay); border-width: 2px; padding: 0.94rem 0.99rem; }
+  /* The dimmed state fell below readable contrast at 360px. One rule per mode,
+     and nothing later in the file competes with it. */
+  .option.dimmed, .option-btn.dimmed { opacity: 0.82; }
+  body.dark .option.dimmed, body.dark .option-btn.dimmed { opacity: 0.86; }
+  .opt-letter { font-family: var(--serif); font-weight: 800; color: var(--a1); min-width: 1.1rem; }
+  .opt-text { flex: 1; }
+  .opt-mark { font-weight: 700; font-size: 1.1rem; }
+  .explanation { background: var(--cut); border: 1px solid var(--hair); border-left: 5px solid var(--a2); padding: 1.15rem 1.2rem; }
+  .expl-label { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--a2); font-weight: 700; margin-bottom: 0.5rem; }
+  .expl-text { line-height: 1.7; font-size: 0.96rem; }
+  .chip { display: inline-block; font-family: var(--sans); padding: 0.22rem 0.65rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .chip-a { background: var(--chip-a-bg); color: var(--chip-a-fg); }
+  .chip-b { background: var(--chip-a-bg); color: var(--chip-a-fg); }
+  .chip-c { background: var(--a2); color: var(--on-a2); }
+  .chip-a { background: var(--chip-a-bg); color: var(--chip-a-fg); }
+  .chip-b { background: var(--chip-b-bg); color: var(--chip-b-fg); }
+  .chip-d { background: var(--a2); color: var(--on-a2); }
+  .chip-instinct { background: var(--chip-c-bg); color: var(--clay); }
+
+  /* Reopen the source from inside a question */
+  .srcpeek { border: 1px solid var(--clay); background: rgba(var(--a1-rgb),0.07); margin: 0 0 1rem; }
+  .srcpeek summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem 0.85rem; color: var(--clay); }
+  .srcpeek summary::-webkit-details-marker { display: none; }
+  .srcpeek .chev { flex: 0 0 auto; transition: transform 0.18s ease; }
+  .srcpeek[open] .chev { transform: rotate(90deg); }
+  .srcpeek .peek-cue { font-family: var(--sans); font-size: 0.92rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
+  .srcpeek .peek-who { display: block; font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 400; color: var(--muted); margin-top: 0.25rem; }
+  .srcpeek[open] .peek-cue { color: var(--muted); }
+  .srcpeek .peek-body { padding: 0 0.85rem 0.85rem; font-size: 0.94rem; line-height: 1.62; border-top: 1px solid var(--rule); margin: 0 0.85rem; padding-left: 0; padding-right: 0; }
+  .srcpeek .peek-body p { margin: 0.7rem 0 0; }
+
+  /* v2.1 multi-source reopen. Tabs plus a swipeable track, so every source in
+     the file is reachable from any question. Absent on a single-source lesson,
+     which renders exactly as it did before. */
+  .srcpeek.multi .peek-body { padding-bottom: 0.5rem; }
+  .peek-tabs { display: flex; gap: 0.4rem; overflow-x: auto; padding: 0.7rem 0 0.6rem;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .peek-tabs::-webkit-scrollbar { display: none; }
+  .peek-tab { flex: 0 0 auto; min-height: 40px; padding: 0.45rem 0.85rem;
+    font-family: var(--sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; cursor: pointer;
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--rule); border-radius: 0; }
+  .peek-tab.on { background: var(--a1); color: var(--on-a1); border-color: var(--a1); }
+  .peek-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0; }
+  .peek-track::-webkit-scrollbar { display: none; }
+  .peek-slide { flex: 0 0 100%; scroll-snap-align: start; padding-right: 0.1rem; }
+  .peek-slide .peek-attr { font-family: var(--sans); font-size: 0.66rem; font-weight: 700;
+    line-height: 1.45; color: var(--muted); padding-bottom: 0.5rem; margin-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rule); }
+  .peek-slide p { margin: 0.7rem 0 0; }
+  .srcpeek.multi::after { content: "Swipe, or choose a source above."; display: block;
+    font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.06em; color: var(--muted);
+    padding: 0.55rem 0 0.2rem; }
+  .srcpeek.multi:not([open])::after { display: none; }
+
+  .marks { font-family: var(--mono, var(--sans)); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--a1); font-weight: 700; margin-left: 0.7rem; }
+  .q-meta { margin-bottom: 0.9rem; }
+
+  /* order + sort interactions */
+  .inter { margin: 0.4rem 0 1rem; }
+  .inter-pool { display: flex; flex-direction: column; gap: 0.5rem; }
+  .inter-item { font-family: var(--serif); text-align: left; padding: 0.85rem 1rem; background: var(--sand); border: 1px solid var(--hair); cursor: pointer; font-size: 0.97rem; line-height: 1.5; color: var(--ink); display: flex; gap: 0.7rem; align-items: baseline; }
+  .inter-item:hover:not(:disabled) { border-color: var(--a1); background: var(--cut); }
+  .inter-item .rank { font-family: var(--sans); font-weight: 800; color: var(--a1); min-width: 1.4rem; }
+  .inter-placed { background: var(--cut); border-color: var(--a2); }
+  .inter-item.ok { background: var(--ok-bg); border-color: var(--a2); }
+  .inter-item.no { background: var(--no-bg); border-color: var(--clay); }
+  .sort-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .sort-col { background: var(--inset); border: 1px dashed var(--hair-strong); padding: 0.7rem; min-height: 4rem; }
+  .sort-col h4 { font-family: var(--sans); font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--clay); font-weight: 700; margin-bottom: 0.6rem; text-align: center; }
+  .sort-btns { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+  .sort-place { font-family: var(--sans); flex: 1; font-size: 0.78rem; font-weight: 700; padding: 0.4rem; background: var(--paper); border: 1px solid var(--hair-strong); cursor: pointer; color: var(--ink); }
+
+  /* Running summary */
+
+  /* Popup */
+
+  /* Nav */
+  .nav { display: flex; justify-content: space-between; gap: 0.8rem; margin-top: 1rem; }
+  .btn-secondary { font-family: var(--sans); padding: 0.8rem 1.2rem; background: transparent; border: 1px solid var(--hair-strong); color: var(--ink); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  .btn-secondary:hover:not(:disabled) { background: var(--paper); }
+  .btn-primary { font-family: var(--sans); padding: 0.85rem 1.5rem; background: var(--a2); border: none; color: var(--on-a2); font-size: 0.95rem; cursor: pointer; font-weight: 700; }
+  .btn-primary:hover:not(:disabled) { background: var(--a2-deep); }
+  .btn-primary:disabled { opacity: 0.34; cursor: not-allowed; }
+
+  /* Results */
+  .results-head { text-align: center; margin-bottom: 1.8rem; }
+  .results-eyebrow { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--clay); font-weight: 700; margin-bottom: 0.8rem; }
+  .results-title { font-family: var(--sans); font-size: clamp(1.9rem,5.5vw,2.7rem); font-weight: 800; letter-spacing: -0.02em; }
+  .score-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 0.9rem; margin-bottom: 1.4rem; }
+  .score-block { background: var(--paper); border: 1px solid var(--hair); border-top: 4px solid var(--a1); padding: 1.3rem 0.8rem; text-align: center; }
+  .score-num { font-family: var(--serif); font-size: 2.6rem; font-weight: 800; color: var(--ink); line-height: 1; letter-spacing: -0.03em; }
+  .score-den { font-family: var(--serif); font-size: 1.1rem; color: var(--fade); font-weight: 500; }
+  .score-word { font-family: var(--serif); font-size: 1.3rem; font-weight: 800; color: var(--a2); line-height: 2; }
+  .score-label { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fade); margin-top: 0.5rem; font-weight: 700; }
+  .grade-desc { text-align: center; margin-bottom: 1.6rem; padding: 0 0.5rem; line-height: 1.66; }
+  .breakdown { background: var(--paper); border: 1px solid var(--hair); padding: 1.3rem; margin-bottom: 1.4rem; }
+  .breakdown-label { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--a2); font-weight: 700; margin-bottom: 1rem; text-align: center; }
+  .bd-row { display: grid; grid-template-columns: 1fr 110px 46px; gap: 0.7rem; align-items: center; margin-bottom: 0.7rem; font-family: var(--serif); font-size: 0.9rem; }
+  .bd-name { font-weight: 600; }
+  .bd-bar { height: 9px; background: var(--hair); overflow: hidden; }
+  .bd-fill { height: 100%; background: var(--a2); }
+  .bd-score { color: var(--fade); text-align: right; font-weight: 700; }
+  .results-actions { display: flex; gap: 0.8rem; margin-top: 1.6rem; }
+  .results-actions button { flex: 1; }
+  .hidden { display: none !important; }
+
+
+/* ============================================================
+   EARNED STATES READ GREEN
+   Applied to match the other four source strands.
+
+   This strand is the awkward one. Its structural accent --a1 is
+   already a green, so "correct = green" cannot rely on hue
+   alone. Two things separate it. The correct option is the only
+   element in the strand that takes a solid fill of any colour,
+   and it is the only one that carries a tick. The green chosen
+   also sits 26 degrees off the structural one and is markedly
+   more saturated: structure is a desaturated pine at hue 158,
+   the earned state a leaf green at hue 132.
+
+   Two defects in the existing states are fixed at the same time.
+   --ok-bg used --a2, the copper, so a correct answer wore the
+   reward colour as a faint tint. Worse, --no-bg in dark mode
+   resolved to rgba(--a1) which is the strand's green, so a
+   WRONG option was tinted green at night. Both states are now
+   set explicitly and neither depends on those tokens.
+
+   Measured on this skin's own grounds:
+     light  paper text on #2A6335      6.82 : 1
+            the fill against the page  5.88 : 1
+     dark   ink text on #93D98A       10.93 : 1
+   ============================================================ */
+:root { --ok: #2A6335; --ok-rgb: 42,99,53; --on-ok: #F6FDFE; --no-line: #A5341B; }
+body.dark { --ok: #93D98A; --ok-rgb: 147,217,138; --on-ok: #04161C; --no-line: #FF8A6E; }
+
+.option.correct, .option-btn.correct,
+body.dark .option.correct, body.dark .option-btn.correct {
+  background: var(--ok) !important;
+  border: 2px solid var(--ok) !important;
+  box-shadow: 5px 5px 0 rgba(var(--ok-rgb),0.30) !important;
+  color: var(--on-ok) !important;
+}
+.option.correct .opt-text, .option-btn.correct .opt-text,
+.option.correct .opt-letter, .option-btn.correct .opt-letter,
+.option.correct .opt-mark, .option-btn.correct .opt-mark,
+body.dark .option.correct .opt-text, body.dark .option-btn.correct .opt-text,
+body.dark .option.correct .opt-letter, body.dark .option-btn.correct .opt-letter,
+body.dark .option.correct .opt-mark, body.dark .option-btn.correct .opt-mark {
+  color: var(--on-ok) !important;
+}
+.option.correct .opt-letter, .option-btn.correct .opt-letter { opacity: 0.85; }
+
+/* The wrong state takes the copper, never the strand's green. */
+.option.wrong, .option-btn.wrong,
+body.dark .option.wrong, body.dark .option-btn.wrong {
+  background: rgba(165,52,27,0.14) !important;
+  border: 2px solid var(--no-line) !important;
+  box-shadow: none !important;
+}
+body.dark .option.wrong, body.dark .option-btn.wrong { background: rgba(255,107,157,0.16) !important; }
+.option.wrong .opt-letter, .option.wrong .opt-mark,
+.option-btn.wrong .opt-letter, .option-btn.wrong .opt-mark { color: var(--no-line) !important; }
+
+.inter-item.ok, body.dark .inter-item.ok {
+  background: var(--ok) !important;
+  border: 2px solid var(--ok) !important;
+  color: var(--on-ok) !important;
+}
+.inter-item.ok span, .inter-item.ok .rank,
+body.dark .inter-item.ok span, body.dark .inter-item.ok .rank { color: var(--on-ok) !important; }
+.inter-item.ok .rank { opacity: 0.85; }
+.bd-fill { background: var(--ok) !important; }
+
+/* ---- Correctness reads on the sort and the order -------------- */
+.inter-item { justify-content: flex-start; }
+.inter-body { flex: 1 1 auto; }
+.inter-mark { font-weight: 700; font-size: 1.1rem; margin-left: 0.6rem; flex: 0 0 auto; }
+.inter-item.ok .inter-mark { color: var(--on-ok) !important; }
+.inter-item.no, body.dark .inter-item.no {
+  background: rgba(165,52,27,0.14) !important;
+  border: 2px solid var(--no-line) !important;
+}
+body.dark .inter-item.no { background: rgba(255,107,157,0.16) !important; }
+.inter-item.no .inter-mark, .inter-item.no .rank { color: var(--no-line) !important; }
+.inter-should {
+  display: block; margin-top: 0.3rem;
+  font-family: var(--sans); font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--no-line);
+}
+
+/* A dashed border is the web's convention for a drop target and there
+   is no drag and drop anywhere in the page. */
+.sort-col { border-style: solid !important; }
+
+/* Sort columns stack on a phone: at 390px a two column grid gives each
+   column about 110px, and a ten word claim wraps to one word a line. */
+@media (max-width: 560px) {
+  .sort-cols { grid-template-columns: 1fr; gap: 0.7rem; }
+  .sort-col { min-height: 3rem; }
+}
+
+/* An inline label that does nothing loses the accent. */
+.card p > strong:first-child, .source p > strong:first-child { color: var(--ink) !important; }
+.kt-term > summary {
+  color: var(--a2);
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+}
+
+.marks-gloss {
+  font-family: var(--sans); font-size: 0.74rem; line-height: 1.5;
+  color: var(--fade); margin: -0.3rem 0 0.9rem;
+  border-left: 2px solid var(--hair-strong); padding-left: 0.6rem;
+}
+.score-note {
+  font-family: var(--sans); font-size: 0.8rem; line-height: 1.55;
+  color: var(--fade); text-align: center; margin: -0.4rem 0 1.3rem;
+}
+.peek-who { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* The top bar tag is set to one line with an ellipsis, so a long strand
+   name is cut on a narrow screen. */
+@media (max-width: 430px) {
+  .top-meta { font-size: 0.58rem !important; letter-spacing: 0.06em !important; }
+  .top-meta #lesson-tag { min-width: 0; }
+}
+
+/* ---- THE TIME RAIL -------------------------------------------
+   A hook line may carry a marker. Backwards compatible: a plain
+   string line renders as it always did.
+   ------------------------------------------------------------ */
+.story-line.marked {
+  display: grid; grid-template-columns: 5.2rem 1fr; gap: 0.7rem;
+  align-items: baseline; margin-bottom: 1.15rem;
+}
+.tl-mark {
+  font-family: var(--sans); font-size: 0.58rem; font-weight: 700;
+  letter-spacing: 0.10em; text-transform: uppercase; color: var(--a2);
+  border-left: 2px solid var(--a2); padding-left: 0.5rem; line-height: 1.5;
+}
+.tl-text { display: block; }
+.story-line.marked + .story-line:not(.marked) { margin-top: 1.8rem; }
+.story-line.marked.last {
+  color: var(--clay) !important; font-weight: 400 !important; font-style: normal !important;
+}
+.story-line.marked.last::before { display: none !important; }
+.story-line.last { font-style: normal !important; }
+@media (max-width: 400px) {
+  .story-line.marked { grid-template-columns: 4.8rem 1fr; gap: 0.6rem; }
+}
+
+
+/* ============================================================
+   MOBILE. Added August 2026.
+   Everything here is inside a narrow-screen query except the tap
+   target floor, which applies at every width because a 44px
+   target is not worse on a desktop. Nothing above 560px changes.
+   ============================================================ */
+
+/* Tap targets. Anything a learner presses is at least 44px tall,
+   which is the smallest reliable target for a thumb. */
+.btn-primary, .btn-secondary, .btn-small, .btn-skip, .btn-begin,
+.term-btn, .toggle-btn, .option, .ord-chip, .ord-slot, .sort-tag,
+.mode-toggle, #kula-mode-toggle, button.go, .opt, .chip[role="button"],
+.tglr, .termsbtn, .kt-term {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  /* the page gutter takes width the text needs more than the margin does */
+  body { padding-left: 0.75rem; padding-right: 0.75rem; }
+
+  /* two sort columns at 360px leave about 135px each, which is
+     narrower than the sentences that go in them */
+  .sort-cols, .bins { grid-template-columns: 1fr; }
+
+  /* the results breakdown keeps its three columns and gives the
+     label more of them */
+  .bd-row      { grid-template-columns: 1fr 72px 38px; gap: 0.5rem; font-size: 0.8rem; }
+  .breakdown-row { grid-template-columns: 1fr 68px 36px; gap: 0.5rem; font-size: 0.8rem; }
+  .marked      { grid-template-columns: 1fr; }
+
+  /* two buttons plus a gap can exceed the line, so let them wrap
+     and fill instead of overflowing */
+  .nav, .cap-actions, .actions { flex-wrap: wrap; }
+  .nav > *, .cap-actions > *, .actions > * { flex: 1 1 auto; }
+
+  /* display type set for a laptop is too large for a phone */
+  .cover-title { font-size: 2rem; line-height: 1.12; }
+  .story-num   { font-size: 2.6rem; }
+  h1 { font-size: 1.75rem; line-height: 1.18; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+
+  /* card padding on top of body padding leaves too little for text */
+  .card, .sheet, .sleeve, .source { padding-left: 1rem; padding-right: 1rem; }
+
+  /* long attributions and quoted lines must not push the page sideways */
+  .attr, .source-attr, .src-attr, blockquote, pre { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 400px) {
+  .bd-row      { grid-template-columns: 1fr 56px 34px; font-size: 0.76rem; }
+  .breakdown-row { grid-template-columns: 1fr 54px 32px; font-size: 0.76rem; }
+  .cover-title { font-size: 1.7rem; }
+  .story-num   { font-size: 2.2rem; }
+}
+
+/* Correct and wrong are coded green and red, below the identity accent.
+   Correct was bordered with --a2, which is pink in this unit, and wrong with
+   --clay, a grey-blue. Neither said right or wrong. --mark-ink flips with the
+   mode alongside the tint so the text cannot drift off its background. */
+:root{ --ok:#0F6B3F; --ok-tint:#E6F3EA; --no:#C1121F; --no-tint:#FBE3E4; --mark-ink:#08191E; }
+body.dark{ --ok:#6EDA9B; --ok-tint:#12301F; --no:#FF6B5E; --no-tint:#3A1512; --mark-ink:#DFF6FA; }
+.option.correct, .option-btn.correct, .inter-item.ok,
+body.dark .option.correct, body.dark .option-btn.correct, body.dark .inter-item.ok{
+  background:var(--ok-tint) !important; border-color:var(--ok) !important; border-width:2px !important; }
+.option.wrong, .option-btn.wrong, .inter-item.no,
+body.dark .option.wrong, body.dark .option-btn.wrong, body.dark .inter-item.no{
+  background:var(--no-tint) !important; border-color:var(--no) !important; border-width:2px !important; }
+.option.correct, .option.correct .opt-text, .option.wrong, .option.wrong .opt-text,
+.option-btn.correct, .option-btn.correct .opt-text, .option-btn.wrong, .option-btn.wrong .opt-text,
+.inter-item.ok, .inter-item.ok span, .inter-item.no, .inter-item.no span,
+body.dark .option.correct, body.dark .option.correct .opt-text,
+body.dark .option.wrong, body.dark .option.wrong .opt-text,
+body.dark .option-btn.correct, body.dark .option-btn.correct .opt-text,
+body.dark .option-btn.wrong, body.dark .option-btn.wrong .opt-text,
+body.dark .inter-item.ok, body.dark .inter-item.ok span,
+body.dark .inter-item.no, body.dark .inter-item.no span{ color:var(--mark-ink) !important; }
+.option.correct .opt-letter, .option.correct .opt-mark,
+.option-btn.correct .opt-letter, .option-btn.correct .opt-mark,
+.inter-item.ok .inter-mark, .inter-item.ok .rank,
+body.dark .option.correct .opt-letter, body.dark .option.correct .opt-mark,
+body.dark .inter-item.ok .inter-mark, body.dark .inter-item.ok .rank{
+  color:var(--ok) !important; font-weight:800 !important; }
+.option.wrong .opt-letter, .option.wrong .opt-mark,
+.option-btn.wrong .opt-letter, .option-btn.wrong .opt-mark,
+.inter-item.no .inter-mark, .inter-item.no .rank,
+body.dark .option.wrong .opt-letter, body.dark .option.wrong .opt-mark,
+body.dark .inter-item.no .inter-mark, body.dark .inter-item.no .rank{
+  color:var(--no) !important; font-weight:800 !important; }
+.explanation.ok, body.dark .explanation.ok{
+  background:var(--ok-tint) !important; border-left-color:var(--ok) !important; }
+.explanation.no, body.dark .explanation.no{
+  background:var(--no-tint) !important; border-left-color:var(--no) !important; }
+.explanation.ok, .explanation.ok .expl-text, .explanation.no, .explanation.no .expl-text,
+body.dark .explanation.ok, body.dark .explanation.ok .expl-text,
+body.dark .explanation.no, body.dark .explanation.no .expl-text{ color:var(--mark-ink) !important; }
+.explanation.ok .expl-label, body.dark .explanation.ok .expl-label{ color:var(--ok) !important; }
+.explanation.no .expl-label, body.dark .explanation.no .expl-label{ color:var(--no) !important; }
+</style>
+</head>
+<body class="dark">
+
+<div class="container">
+  <div class="top-bar hidden" id="top-bar">
+    <div class="top-meta"><span id="lesson-tag">Kula Revise &middot; Grade 12 &middot; The TRC</span><span class="top-count" id="step-count"></span></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+  </div>
+  <div id="stage"></div>
+  <div class="nav hidden" id="nav">
+    <button class="btn-secondary" id="back-btn">&larr; Back</button>
+    <button class="btn-primary" id="next-btn">Continue &rarr;</button>
+  </div>
+</div>
+
+<script>
+/* ---- LMS EMBED EVENTS ----------------------------------------------------
+   Two moments, deliberately separate. Reaching the closing screen marks the
+   activity done for progress tracking. Choosing to leave it advances. Firing
+   advance on arrival would pull the learner off their own results screen
+   before they had read it. ------------------------------------------------ */
+var KulaLMS = (function(){
+  var done = false;
+  function send(ev){
+    try{
+      window.parent.postMessage({ type: 'lms-embed-event', version: '1.0',
+        payload: { event: ev } }, '*');
+    }catch(e){}
+  }
+  return {
+    completed: function(){ if(done) return; done = true; send('completed'); },
+    advance:   function(){ send('advance'); }
+  };
+})();
+/* kula: re-entry guard. Every declaration below is function scoped, so a
+   viewer that re-runs this script re-initialises instead of throwing a
+   redeclaration SyntaxError and leaving FLOW undefined. */
+(function(){
+const COVER = {
+  "eyebrow": "Kula Revise &middot; Grade 12 History &middot; The TRC",
+  "title": "Putting It Together",
+  "lines": [
+    "Three documents, three years apart, about the same bargain.",
+    "A promise made in 1993, a section written in 1995, a claim brought in 1996.",
+    "Twenty-six marks, and a paragraph at the end that needs your own knowledge."
+  ],
+  "begin": "Begin Lesson 5",
+  "time": "About 35 minutes. Lesson 5 of 5.",
+  "skip": false
+};
+
+const RESULTS = {
+  "eyebrow": "Lesson 5 report",
+  "title": "Where you stand",
+  "next": "Continue to What Stuck",
+  "footer": "Next: What Stuck, the same eighteen facts asked from the other direction.",
+  "bands": {
+    "excellent": "You could sit this run tomorrow. Do it again with a clock and write the paragraph out in full.",
+    "strong": "Close. Reread the paragraph screens, then write the paragraph in your own words before you move on.",
+    "solid": "The extraction is there. Go back to the two interpretation questions, then sit this again.",
+    "patchy": "Run it again from the top. What is thin is the reasons rather than the facts, and Lesson 3 has those.",
+    "start": "Start again at Lesson 1. This run rewards the whole unit and it will come."
+  }
+};
+
+const FLOW = [
+  {
+    "type": "content",
+    "tag": "How this works",
+    "html": "<h2>How this run is built</h2><p>Eight questions, built to the shape of a full source question. The same climb from lifting evidence to judging it. The same mark allocations. The paragraph question in the same place at the end.</p><p>The allocation is printed on each question. Four marks at two marks a point wants two developed sentences, not one. Four marks at one mark a point wants four separate liftings.</p><p>All three documents are real and all three are free to publish. A promise written into the constitution in 1993. A section of an Act passed in 1995. A judgment handed down in 1996 on whether the second kept faith with the first.</p>",
+    "remember": "The allocation is not decoration. It tells you how many points you make and how far to take each one.",
+    "terms": [
+      {
+        "term": "Mark allocation",
+        "def": "The bracket beside a question. Two numbers: how many points to make, and how much each one is worth. Read it before you write."
+      }
+    ]
+  },
+  {
+    "type": "content",
+    "tag": "The question",
+    "html": "<h2>Why were the families of people killed in detention dissatisfied with the way the TRC dealt with those deaths?</h2><p>That is the question this whole run is feeding. The final paragraph has to answer it, and the paragraph is worth eight of the twenty-six marks.</p><p>The families in these documents are real ones. Steve Biko died in police custody in 1977. Griffiths Mxenge was murdered near Durban in 1981. Fabian and Florence Ribeiro were killed in Mamelodi in 1986. Their relatives brought the case in Source A.</p>",
+    "terms": [
+      {
+        "term": "Dissatisfied",
+        "def": "A question about dissatisfaction wants reasons, not feelings. Say what the families expected, what they got instead, and why the gap mattered."
+      }
+    ]
+  },
+  {
+    "type": "source",
+    "tag": "Source A",
+    "sourceLabel": "Source A",
+    "html": "<h2>The families' case, 25 July 1996</h2><p>The Constitutional Court setting out what the applicants came to court to say.</p><p><strong>First pass:</strong> what do the families say they have a right to?</p><p><strong>Second pass:</strong> the second paragraph is the judge answering them. Notice that he does not disagree with a word of it.</p>",
+    "source": {
+      "attr": "Source A: from the judgment of Mahomed DP in Azanian Peoples Organization (AZAPO) and Others v President of the Republic of South Africa and Others. [1996] ZACC 16, Constitutional Court, 25 July 1996.",
+      "body": "<p>They aver [state] that various agents of the state, acting within the scope and in the course of their employment, have unlawfully murdered and maimed leading activists during the conflict against the racial policies of the previous administration and that the applicants have a clear right to insist that such wrongdoers should properly be prosecuted and punished.</p><p>I understand perfectly why the applicants would want to insist that those wrongdoers who abused their authority and wrongfully murdered, maimed or tortured very much loved members of their families who had, in their view, been engaged in a noble struggle to confront the inhumanity of apartheid, should vigorously be prosecuted and effectively be punished for their callous and inhuman conduct in violation of the criminal law.</p><p>If the wrongdoer in the employment of the state is not personally indemnified [protected from liability] in the circumstances regulated by the Act, the truth might never unfold. It would remain shrouded in the impenetrable [impossible to see through] mysteries of the past, leaving the dependants of many victims with a grief unrelieved by any knowledge of the truth.</p>",
+      "toggle": "Three paragraphs and three different jobs. The first is the families' case in the court's own words. Agents of the state killed people, and we have a right to see them prosecuted. The second is the judge saying he understands perfectly, and look at the words he chooses. Very much loved members of their families. A noble struggle. Callous and inhuman conduct. That is not a judge dismissing an argument; it is a judge conceding almost all of it. Which makes the third paragraph the hinge of the whole case. If the killers can still be prosecuted, they will say nothing. The families are then left with a grief that no knowledge of the truth relieves. So the court is not weighing justice against mercy. It is weighing the families' right to a prosecution against other families' chance of ever finding out what happened.",
+      "toggleLabel": "What does this actually mean?"
+    },
+    "terms": [
+      {
+        "term": "Aver",
+        "def": "To state as a claim in a legal case. It signals that this is what a party asserts rather than what the court has found."
+      },
+      {
+        "term": "Indemnified",
+        "def": "Protected against being prosecuted or sued. Amnesty indemnified the person who made a full disclosure."
+      }
+    ]
+  },
+  {
+    "type": "question",
+    "level": "Comprehend",
+    "marks": "2 marks",
+    "q": "Question 1 of 8. According to Source A, what do the applicants say they have a clear right to insist on?",
+    "options": [
+      "That the wrongdoers should properly be prosecuted and then punished",
+      "That the state should pay compensation to every bereaved family",
+      "That the commission should hold its hearings entirely in public",
+      "That the names of the wrongdoers should be published"
+    ],
+    "correct": 0,
+    "explanation": "Two marks, so you give both halves of the phrase. Prosecuted and punished are joined together in the source, and splitting them loses the second mark. Option {opt1} paraphrases where the question asked you to take the words as they stand."
+  },
+  {
+    "type": "question",
+    "level": "Comprehend",
+    "marks": "2 marks",
+    "q": "According to the attribution, what kind of document is Source A?",
+    "options": [
+      "A judgment of the Constitutional Court in the AZAPO case",
+      "A submission made to the commission by the AZAPO organisation",
+      "A section of the Act that set the commission up",
+      "A ruling of the commission's own Amnesty Committee"
+    ],
+    "correct": 0,
+    "explanation": "A court judgment carries different weight from a submission or a statute, so name it correctly. Option {opt1} is the party that brought the case rather than the document. Option {opt2} names a different source in this very run. Mislabel it and you will describe the wrong kind of authority."
+  },
+  {
+    "type": "question",
+    "level": "Apply",
+    "marks": "2 marks",
+    "q": "Sources A and D are both legal documents from the 1990s. What does using both together give you?",
+    "options": [
+      "What the law said, and how a court explained it",
+      "Two independent accounts of what actually happened inside the detention cells",
+      "A complete record of every amnesty decision that the commission took",
+      "The families' own view of the amnesty provisions, in their own words"
+    ],
+    "correct": 0,
+    "explanation": "One states the rule and the other justifies it, so together they show you the reasoning behind the trade. Option {opt1} asks legal documents for events they never recorded. Option {opt3} is what neither source gives you, and noticing that absence is worth a limitation point."
+  },
+  {
+    "type": "question",
+    "level": "Analyse",
+    "marks": "2 marks",
+    "q": "Question 2 of 8. Why do you think the judge wrote that he understood perfectly why the applicants would want this?",
+    "options": [
+      "He is conceding their case before explaining why they must lose",
+      "He is showing that he had once been an activist himself",
+      "He is warning them that the court may rule against them",
+      "He is repeating an argument the state had made to him"
+    ],
+    "correct": 0,
+    "explanation": "Judges do not usually spend a paragraph agreeing with the side they are about to defeat. Read the words he chooses. Very much loved members of their families. A noble struggle. Callous and inhuman conduct. He refuses to pretend the families are being unreasonable, because the outcome is hard enough without it. Option {opt2} would make the paragraph a warning. You are reading sympathy, not a warning."
+  },
+  {
+    "type": "question",
+    "level": "Analyse",
+    "marks": "2 marks",
+    "q": "Question 3 of 8. What conclusion can you draw from the third paragraph of Source A about why amnesty was thought necessary?",
+    "options": [
+      "Without protection the perpetrators would never tell the truth",
+      "Without amnesty the courts would have been completely overwhelmed",
+      "Without amnesty the security forces would have refused to disband",
+      "Without protection the state would have faced enormous damages"
+    ],
+    "correct": 0,
+    "explanation": "The paragraph is an argument about incentives, not about mercy. A man who can still be prosecuted has every reason to stay silent. The truth then stays buried, and the families get nothing. Option {opt3} names a real consequence of the section, and it is not the reason this paragraph gives you. The court is protecting the chance that somebody will speak."
+  },
+  {
+    "type": "source",
+    "tag": "Source B",
+    "sourceLabel": "Source B",
+    "html": "<h2>The promise in the constitution, 1993</h2><p>The closing words of the interim constitution, agreed three years before the case and two before the Act.</p><p><strong>First pass:</strong> find the sentence that decides the argument in Source A.</p><p><strong>Second pass:</strong> three pairs, each giving something up. Notice which half of each pair was chosen.</p>",
+    "source": {
+      "attr": "Source B: from the epilogue to the Constitution of the Republic of South Africa Act 200 of 1993, under the heading National Unity and Reconciliation.",
+      "body": "<p>This Constitution provides a historic bridge between the past of a deeply divided society characterised by strife, conflict, untold suffering and injustice, and a future founded on the recognition of human rights, democracy and peaceful co-existence and development opportunities for all South Africans, irrespective of colour, race, class, belief or sex.</p><p>The pursuit of national unity, the well-being of all South African citizens and peace require reconciliation between the people of South Africa and the reconstruction of society.</p><p>These can now be addressed on the basis that there is a need for understanding but not for vengeance, a need for reparation but not for retaliation, a need for ubuntu [a person is a person through other people] but not for victimisation.</p><p>In order to advance such reconciliation and reconstruction, amnesty shall be granted in respect of acts, omissions and offences associated with political objectives and committed in the course of the conflicts of the past.</p>",
+      "toggle": "The bridge image is doing more than decoration. A bridge is a thing you cross once, in one direction, and it exists because the two banks cannot be joined any other way. Then read the three pairs. Understanding not vengeance. Reparation not retaliation. Ubuntu not victimisation. Each names something real that is being given up. In every pair, that is the thing the families in Source A came to court for. And the last line is not advice. Amnesty shall be granted is an instruction to a future parliament. That is why the court held the Act was doing what the constitution required, rather than breaking it.",
+      "toggleLabel": "What does this actually mean?"
+    },
+    "terms": [
+      {
+        "term": "Epilogue",
+        "def": "The closing section of the 1993 constitution. Short, unnumbered, and legally binding, which is why it decided the case."
+      },
+      {
+        "term": "Ubuntu",
+        "def": "The idea that a person is a person through other people. Here it is set against victimisation as a reason for repair over revenge."
+      }
+    ]
+  },
+  {
+    "type": "question",
+    "level": "Analyse",
+    "marks": "2 marks",
+    "q": "Question 4 of 8. Comment on the implication of the words amnesty shall be granted in Source B.",
+    "options": [
+      "Parliament was required to pass an amnesty law, not merely allowed",
+      "The commission could grant amnesty to anybody who asked for it",
+      "The courts were required to release everybody already in prison",
+      "Amnesty had already been granted before the constitution was agreed"
+    ],
+    "correct": 0,
+    "explanation": "Shall is the difference between a power and a duty, and that one word decided the case. A body that may grant amnesty can refuse. A body that shall grant it, once the conditions are met, cannot. Read past that word and you will misdescribe what the families were actually up against."
+  },
+  {
+    "type": "source",
+    "tag": "Source D",
+    "sourceLabel": "Source D",
+    "html": "<h2>The section the families went to court about, 1995</h2><p>This is what parliament wrote to carry out the promise in Source B.</p><p><strong>First pass:</strong> list everything this section protects. There are more than you expect.</p><p><strong>Second pass:</strong> hold it against Source A. This is the door closing on the right the families said they had.</p>",
+    "source": {
+      "attr": "Source D: from the Promotion of National Unity and Reconciliation Act 34 of 1995, section 20(7). An Act of the Parliament of South Africa.",
+      "body": "<p>No person who has been granted amnesty in respect of an act, omission or offence shall be criminally or civilly liable [answerable in a criminal court or in a claim for damages] in respect of such act, omission or offence.</p><p>No body or organisation or the State shall be liable, and no person shall be vicariously liable [answerable for what somebody else did], for any such act, omission or offence.</p><p>Where amnesty is granted to any person in respect of any act, omission or offence, any entry or record of the conviction shall be deemed [treated as though it were] to be expunged [wiped] from all official documents or records.</p>",
+      "toggle": "Count the doors this closes. The person cannot be prosecuted. The person cannot be sued. The organisation they worked for cannot be sued. The State cannot be sued. Nobody can be held answerable for what they did on somebody else's behalf. And any conviction already recorded is wiped from the official record. The word to hold is vicariously. A family who could not reach the individual policeman might still have sued the police force that employed him. This section shuts that route as well. That is the widest part of the section, and the part the families in Source A were really fighting. The state was the defendant with money.",
+      "toggleLabel": "What does this actually mean?"
+    },
+    "terms": [
+      {
+        "term": "Civil liability",
+        "def": "Being answerable in a claim for damages brought by a person, rather than being prosecuted by the state."
+      },
+      {
+        "term": "Vicarious liability",
+        "def": "Being answerable for what an employee did in the course of their work. It is how families would normally have sued the police."
+      },
+      {
+        "term": "Expunged",
+        "def": "Wiped from the record. A conviction already entered was treated as though it had never been recorded."
+      }
+    ]
+  },
+  {
+    "type": "question",
+    "level": "Comprehend",
+    "marks": "4 marks",
+    "q": "Question 5 of 8. Quote FOUR things Source D says cannot happen once amnesty has been granted.",
+    "options": [
+      "Criminal liability, civil liability, State liability, vicarious liability",
+      "Arrest, detention, deportation and the loss of citizenship",
+      "Prosecution, reparation, investigation and public naming of individuals",
+      "Dismissal, demotion, loss of pension and loss of rank"
+    ],
+    "correct": 0,
+    "explanation": "Four liftings, one mark each, and the section gives you more than four to choose from. The person is not criminally liable. Not civilly liable. No organisation or the State is liable. Nobody is vicariously liable. The conviction is expunged. Option {opt2} names things that did still happen, because the commission went on investigating and publishing names."
+  },
+  {
+    "type": "question",
+    "level": "Comprehend",
+    "marks": "2 marks",
+    "q": "Question 6 of 8. Explain the term vicariously liable as it is used in Source D.",
+    "options": [
+      "Answerable for what an employee did during working hours",
+      "Answerable for a crime committed before the new constitution",
+      "Answerable to parliament for the way public money went",
+      "Answerable in a foreign court for something done here"
+    ],
+    "correct": 0,
+    "explanation": "Two marks, so give the idea and say who it catches. An employer is normally answerable for what a worker does on the job, because the work was done on the employer's behalf. That is how a family would sue the police force rather than the officer. Option {opt3} describes something the amnesty could not do. This is the biggest thing the section shuts down. It put the state itself out of your reach."
+  },
+  {
+    "type": "question",
+    "level": "Apply",
+    "marks": "4 marks",
+    "q": "Question 7 of 8. Using Source D and your own knowledge, comment on what no body or organisation or the State shall be liable meant for the families.",
+    "options": [
+      "They lost the claim against the police force as well as him",
+      "They lost the right to attend any of the amnesty hearings in person",
+      "They lost the right to give evidence about what happened",
+      "They lost the reparation payments that the commission had already recommended"
+    ],
+    "correct": 0,
+    "explanation": "Four marks means two developed points. First, reach. A police officer has little to pay. A state department has a great deal. Second, what replaced it. Reparation came to be recommended by a committee and decided by parliament, instead of being awarded to you by a court. Option {opt2} is wrong on the record, because the hearings heard more than twenty thousand people."
+  },
+  {
+    "type": "content",
+    "tag": "The finale",
+    "html": "<h2>The source-based essay</h2><p>Section C of Paper 2 grows out of the source questions you have just answered, and it is where you take a position.</p><p>The question: <em>using the sources and your own knowledge, discuss why the families of people killed in detention were dissatisfied with the amnesty provisions.</em></p><p>Take a stand in the first sentence and hold it. Use all the sources and name each by its letter. Then build the strongest case against your line and answer it.</p><p>Two habits lose marks quietly. <strong>Listing</strong> walks the sources in the order they were printed and lets the booklet decide your argument. <strong>Lumping</strong> treats several sources as one because they roughly agree.</p>",
+    "remember": "Take a stand, name every source by letter, answer the counter-argument. Do not list and do not lump.",
+    "terms": [
+      {
+        "term": "Counter-argument",
+        "def": "The strongest case against your own line, stated properly and then answered. The IEB source-based essay rubric names it, and wants it acknowledged early and tied back at the end."
+      },
+      {
+        "term": "Listing",
+        "def": "Going through the sources in the order they appear rather than grouping them behind your argument. It reads as a tour of the booklet."
+      },
+      {
+        "term": "Lumping",
+        "def": "Dealing with several sources together as though they all say the same thing. It hides the differences that were the reason to print them."
+      }
+    ]
+  },
+  {
+    "type": "question",
+    "level": "Apply",
+    "marks": "Practice",
+    "q": "Which opening sentence does what the question asks?",
+    "options": [
+      "The families lost both the prosecution and the claim, and gained a promise",
+      "The families of Biko, Mxenge and Ribeiro brought a case in 1996",
+      "The TRC was one of the most important bodies of the whole decade"
+    ],
+    "correct": 0,
+    "explanation": "A topic sentence answers the question in one line, and the question asked why they were dissatisfied. Option {opt1} gives you names and a date and no reason. That is the usual way this paragraph goes wrong. Option {opt2} praises the commission and never mentions the families. Name what was lost and what replaced it, and everything after it has something to hold."
+  },
+  {
+    "type": "question",
+    "level": "Evaluate",
+    "marks": "Practice",
+    "q": "Which point counts as own knowledge here, beyond what the three sources give you?",
+    "options": [
+      "About a thousand reparation claims were approved by 1998",
+      "Amnesty removed criminal and civil liability from the perpetrator",
+      "The constitution said amnesty shall be granted for political acts",
+      "The applicants claimed a right to see wrongdoers punished"
+    ],
+    "correct": 0,
+    "explanation": "Own knowledge is a relevant fact the three sources do not contain. The reparations figures are the obvious one, because none of these documents says what victims actually received. The other three are printed in front of you, which is exactly why they feel safe to use. Repeat a source and call it own knowledge and you have added nothing."
+  },
+  {
+    "type": "question",
+    "level": "Apply",
+    "mode": "order",
+    "marks": "Practice",
+    "q": "Put the four moves of the paragraph in order.",
+    "items": [
+      "Evidence from the sources: the right claimed, and the section that removed it",
+      "A topic sentence saying why the families were dissatisfied",
+      "Own knowledge: the reparations that were promised and largely did not arrive",
+      "A closing sentence weighing what they lost against what the country gained"
+    ],
+    "answer": [
+      1,
+      0,
+      2,
+      3
+    ],
+    "explanation": "Topic sentence, source evidence, own knowledge, then the close. That order matters, because you are being marked on the shape as well as the facts. Put your own knowledge first and it reads as an essay that ignored the sources."
+  },
+  {
+    "type": "question",
+    "level": "Evaluate",
+    "marks": "4 marks",
+    "q": "Your line is that the families lost something real. Which sentence answers the case against you properly?",
+    "options": [
+      "The court upheld the amnesty, though that is not the same as saying the families lost nothing",
+      "Some argue instead that the amnesty was necessary to secure the settlement that ended apartheid",
+      "It is true that the court upheld the amnesty, but Source A shows the families were still angry",
+      "The families could no longer sue or prosecute once amnesty was granted, as Source D states"
+    ],
+    "correct": 0,
+    "explanation": "You concede the strongest thing the other side has, which is the judgment itself. Your line survives, because a ruling on lawfulness answers a different question from loss. Option {opt1} names the counter and leaves it standing. Option {opt2} concedes and then retreats to your own evidence. Option {opt3} restates your case as though nobody had objected."
+  },
+  {
+    "type": "carousel",
+    "tag": "The run in full",
+    "heading": "What you were working on",
+    "cards": [
+      {
+        "lead": "Question 1  Extract, 2",
+        "body": "The right claimed. That the wrongdoers should properly be prosecuted and punished."
+      },
+      {
+        "lead": "Question 2  Interpret, 2",
+        "body": "Why a judge concedes a case he is about to defeat. Very much loved members of their families."
+      },
+      {
+        "lead": "Question 3  Interpret, 2",
+        "body": "The incentive argument. Without protection the truth stays buried and the families get nothing."
+      },
+      {
+        "lead": "Question 4  Interpret, 2",
+        "body": "Shall be granted. An instruction to parliament, not a power, which is what decided the case."
+      },
+      {
+        "lead": "Question 5  Extract, 4",
+        "body": "Four liftings. Criminal liability, civil liability, State liability, vicarious liability, and the record expunged."
+      },
+      {
+        "lead": "Question 6  Extract, 2",
+        "body": "Vicariously liable. Answerable for what an employee did on the job, which is how you sue a police force."
+      },
+      {
+        "lead": "Question 7  Interpret, 4",
+        "body": "The widest door. Losing the claim against the state, and getting a recommended reparation instead."
+      },
+      {
+        "lead": "Question 8  Evaluate, 8",
+        "body": "The paragraph. Topic sentence, source evidence, own knowledge, close. Own knowledge is not optional."
+      }
+    ]
+  },
+  {
+    "type": "content",
+    "tag": "What this run leaves out",
+    "html": "<h2>Being straight with you about this run</h2><p>A full source question is fifty marks. This one is twenty-six, and you should know what that buys you.</p><p>It buys three real documents in a chain. A promise written into the constitution in 1993. The section parliament wrote in 1995 to carry it out. And the case in 1996, where families said the second had betrayed the first. You are reading the actual words rather than a summary of them, because official texts of this kind are free to publish. Newspaper reports, photographs and history books about the commission are almost all still in copyright.</p><p>There is no comparison question and no reliability question here, and that is structural rather than a cut. The paragraph question is eight marks and it is the hardest skill. On a run this size it fills the judgement share on its own. Your comparison practice is in Lesson 1 and Lesson 3, and your usefulness and limitation practice is in Lessons 3 and 4.</p>",
+    "remember": "Three documents, all real, all published in full elsewhere. The attribution line tells you where to read the rest."
+  },
+  {
+    "type": "content",
+    "tag": "Beyond the exam",
+    "html": "<h2>The habit, not the dates</h2><p>Three things you did here have nothing to do with 1996. You read a rule and asked what it takes away rather than what it grants. You noticed that one word, shall, was carrying an entire argument. And you watched somebody agree with almost everything you said and still decide against you. That happens far more often than being told you are wrong.</p><p>Those three moves work on a contract, an insurance policy, a school code of conduct, or any decision that arrives with an explanation attached.</p>"
+  },
+  {
+    "type": "content",
+    "tag": "Before you go",
+    "html": "<h2>Two things to do</h2><p>Take What Stuck. It asks the same eighteen facts as the check you did before Lesson 1, approached from the other side. So it measures what stayed rather than what you recognised.</p><p>Then sit this run again with a clock. Twenty-six marks is about thirty-one minutes at the pace the paper expects. Doing it slowly once teaches the method. Doing it fast once tells you whether you have it.</p>"
+  }
+];
+
+const CHIP = {
+  Stand:{cls:"chip-a"}, Evidence:{cls:"chip-b"}, Focus:{cls:"chip-c"},
+  Comprehend:{cls:"chip-a"}, Apply:{cls:"chip-b"}, Evaluate:{cls:"chip-d"},
+  instinct:{cls:"chip-instinct"}
+};
+// A lesson carries one spine or the other. Work it out on first use rather than at
+// load time, so this never depends on FLOW having been evaluated yet.
+const SOURCE_SPINE = ["Comprehend","Apply","Analyse","Evaluate"];
+const ESSAY_SPINE = ["Stand","Evidence","Focus","Counter"];
+let _spine = null;
+function spine(){
+  if(_spine) return _spine;
+  const flow = (typeof FLOW !== "undefined" && Array.isArray(FLOW)) ? FLOW : [];
+  _spine = flow.some(s => s && SOURCE_SPINE.includes(s.level)) ? SOURCE_SPINE : ESSAY_SPINE;
+  return _spine;
+}
+// Never let an unknown label throw: an unrecognised spine word degrades to the neutral chip.
+const chipCls = lvl => (CHIP[lvl] || CHIP.instinct).cls;
+
+const stage = document.getElementById("stage");
+const nav = document.getElementById("nav");
+const topBar = document.getElementById("top-bar");
+const nextBtn = document.getElementById("next-btn");
+const backBtn = document.getElementById("back-btn");
+
+const state = {
+  idx: -1,                 // -1 = cover
+  answers: {},             // qIdx -> chosen content index (mcq) or serialized (interactive)
+  revealed: {},            // qIdx -> bool
+  order: {},               // qIdx -> shuffled content-index array
+  carRead: {},             // stepIdx -> Set of read card indices
+  interState: {},          // qIdx -> working state for order/sort
+};
+
+const assessedIds = FLOW.map((f,i)=>(f.type==="question"&&f.level)?i:null).filter(i=>i!==null);
+
+function esc(s){
+  return String(s).replace(/[&<>"]/g, (c, i, str) => {
+    if(c === "&"){
+      // leave a real HTML entity intact (e.g. &middot; &amp; &#8635;)
+      const rest = str.slice(i);
+      if(/^&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/.test(rest)) return "&";
+    }
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+  });
+}
+
+// {optN} -> the letter option N carries after shuffle
+function resolveOpts(text, order){
+  if(!text) return text;
+  return text.replace(/\{opt(\d+)\}/g,(m,n)=>{
+    const p = order ? order.indexOf(parseInt(n,10)) : -1;
+    return p>=0 ? String.fromCharCode(65+p) : m;
+  });
+}
+
+// ============ COVER ============
+function renderCover(){
+  topBar.classList.add("hidden");
+  nav.classList.add("hidden");
+  const lines = (COVER.lines||[]).map(l=>`<span>${esc(l)} </span>`).join("");
+  stage.innerHTML = `
+    <div class="cover">
+      <div class="cover-eyebrow">${COVER.eyebrow||""}</div>
+      <h1 class="cover-title">${esc(COVER.title||"")}</h1>
+      <div class="flourish"></div>
+      <div class="cover-line" id="cover-line">${lines}</div>
+      <button class="btn-begin" id="begin-btn">${COVER.begin||"Begin"} <span class="sa">&rarr;</span></button>
+      ${COVER.time?`<div class="cover-time">${esc(COVER.time)}</div>`:""}
+      ${COVER.skip!==false?`<button class="skip-link" id="skip-btn">Skip the opening if you have done this lesson before</button>`:""}
+    </div>`;
+  const spans = [...document.querySelectorAll("#cover-line span")];
+  spans.forEach((s,i)=>setTimeout(()=>s.classList.add("vis"), 350*(i+1)));
+  document.getElementById("begin-btn").addEventListener("click",()=>{ state.idx=0; render(); });
+  const skip = document.getElementById("skip-btn");
+  if(skip) skip.addEventListener("click",()=>{ state.idx = firstContentIdx(); render(); });
+}
+function firstContentIdx(){
+  const i = FLOW.findIndex(f=>f.type==="content"||f.type==="carousel"||f.type==="stat");
+  return i<0?0:i;
+}
+
+// ============ STORY HOOK ============
+function renderStory(item){
+  const lines = item.lines.map((l,i)=>{
+    const last = i===item.lines.length-1 ? " last" : "";
+    const o = (typeof l === "string") ? { text: l } : l;
+    const body = esc(o.text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    const mk = o.mark ? `<span class="tl-mark">${esc(o.mark)}</span>` : "";
+    return `<div class="story-line${last}${o.mark?" marked":""}">${mk}<span class="tl-text">${body}</span></div>`;
+  }).join("");
+  stage.innerHTML = `
+    <div class="story${item.side?" story-"+item.side:""}">
+      <div class="story-num">${esc(item.marker)}</div>
+      <div class="story-unit">${esc(item.markerLabel||"")}</div>
+      <div class="story-rule"></div>
+      ${lines}
+    </div>`;
+  const els = [...stage.querySelectorAll(".story-line")];
+  nextBtn.disabled = true;
+  els.forEach((el,i)=>setTimeout(()=>{
+    el.classList.add("vis");
+    if(i===els.length-1) nextBtn.disabled = false;
+  }, 650*(i+1)));
+}
+
+// ============ STATIC CONTENT ============
+// Key-terms strip: label + one expandable chip per term.
+function ktStrip(terms){
+  if(!terms || !terms.length) return "";
+  const chips = terms.map(t=>`<details class="kt-term"><summary>${esc(t.term)}</summary><div class="kt-def">${esc(t.def)}</div></details>`).join("");
+  return `<div class="kt"><div class="kt-label">Key terms &middot; open any of these</div><div class="kt-row">${chips}</div></div>`;
+}
+function rememberBox(text){
+  if(!text) return "";
+  return `<details class="remember"><summary>Remember it like this</summary><div class="disc-body">${text}</div></details>`;
+}
+
+function renderContent(item){
+  stage.innerHTML = `<div class="card">${item.tag?`<div class="stage-tag">${esc(item.tag)}</div>`:""}${item.html}${rememberBox(item.remember)}${ktStrip(item.terms)}</div>`;
+  bindToggles();
+}
+
+// ============ CAROUSEL ============
+function renderCarousel(item){
+  const cards = item.cards;
+  if(!state.carRead[state.idx]) state.carRead[state.idx] = new Set([0]);
+  const read = state.carRead[state.idx];
+  const pos = state.interState[state.idx]?.pos || 0;
+  read.add(pos);
+  const c = cards[pos];
+  const body = typeof c==="string" ? c : `<span class="cc-lead">${esc(c.lead)}</span>${esc(c.body)}`;
+  const dots = cards.map((_,i)=>`<span class="car-dot ${read.has(i)?"read":""} ${i===pos?"here":""}"></span>`).join("");
+  const allRead = read.size===cards.length;
+  stage.innerHTML = `
+    <div class="card">
+      ${item.tag?`<div class="stage-tag">${esc(item.tag)}</div>`:""}
+      ${item.heading?`<h2>${esc(item.heading)}</h2>`:""}
+      <div class="car-wrap">
+        <div class="car-prompt" id="car-prompt">${allRead?`That is all ${cards.length}. Continue is unlocked.`:`Use the arrows to read all ${cards.length}. Continue unlocks when you have.`}</div>
+        <div class="car-frame"><div class="car-card">${body}</div></div>
+        <div class="car-nav">
+          <div class="car-dots">${dots}</div>
+          <div class="car-count">${pos+1} / ${cards.length}</div>
+          <div class="car-btns">
+            <button class="car-btn" id="car-prev" ${pos===0?"disabled":""}>&larr;</button>
+            <button class="car-btn" id="car-next" ${pos===cards.length-1?"disabled":""}>&rarr;</button>
+          </div>
+        </div>
+      </div>
+      ${ktStrip(item.terms)}
+    </div>`;
+  nextBtn.disabled = !allRead;
+  const setPos=(p)=>{ state.interState[state.idx]={pos:p}; renderCarousel(item); };
+  const pv=document.getElementById("car-prev"), nx=document.getElementById("car-next");
+  if(pv) pv.addEventListener("click",()=>setPos(Math.max(0,pos-1)));
+  if(nx) nx.addEventListener("click",()=>setPos(Math.min(cards.length-1,pos+1)));
+}
+
+// ============ STAT STRIP ============
+function renderStat(item){
+  const stats = item.stats.map(s=>`<div class="stat"><div class="stat-num">${esc(s.num)}</div><div class="stat-label">${esc(s.label)}</div></div>`).join("");
+  stage.innerHTML = `
+    <div class="card">
+      ${item.tag?`<div class="stage-tag">${esc(item.tag)}</div>`:""}
+      ${item.heading?`<h2>${esc(item.heading)}</h2>`:""}
+      ${item.lead?`<p>${item.lead}</p>`:""}
+      <div class="stat-strip">${stats}</div>
+      ${ktStrip(item.terms)}
+    </div>`;
+}
+
+
+// Reopen strip: shown on a question that follows a source, so the learner
+// never has to tap Back to reread the extract.
+//
+// v2.1. Was: the strip offered LAST_SOURCE only. That is correct for a lesson
+// built on one source and wrong for a capstone, where the paragraph question
+// asks for all of them and a learner on the closing screens could reach only
+// the most recent. Now every source seen so far in the file is reachable: a row
+// of tabs, and a swipeable track underneath. One source renders exactly as
+// before, so nothing in the existing corpus changes.
+function sourcePeek(item){
+  if(item.noSource) return "";
+  if(item.sourceRef && item.sourceRef.body){
+    return peekShell([item.sourceRef]);
+  }
+  const seen = SOURCES_SEEN.filter(s => s && s.body);
+  if(!seen.length) return "";
+  return peekShell(seen);
+}
+
+function peekShell(list){
+  const many = list.length > 1;
+  const cue = many
+    ? `Open the ${list.length} sources again`
+    : `Open ${esc(/^The /.test(list[0].label) ? list[0].label.charAt(0).toLowerCase()+list[0].label.slice(1) : list[0].label)} again`;
+  // Preview the source, not its bibliography, and never cut a word in half.
+  const peekWords = (html)=>{
+    let s = String(html||"")
+      .replace(/<div class="(src-imprint|cable-head)"[\s\S]*?<\/div>/g," ")
+      .replace(/<[^>]*>/g," ")
+      .replace(/&nbsp;/g," ").replace(/&hellip;/g,"...")
+      .replace(/\s+/g," ").trim();
+    if(s.length<=84) return esc(s);
+    let cut = s.slice(0,84);
+    const sp = cut.lastIndexOf(" ");
+    if(sp>40) cut = cut.slice(0,sp);
+    return esc(cut) + "&hellip;";
+  };
+  const who = many
+    ? list.map(s=>esc(s.label)).join(" &middot; ")
+    : peekWords(list[0].body);
+  const tabs = many
+    ? `<div class="peek-tabs" role="tablist">${list.map((s,i)=>
+        `<button class="peek-tab${i===list.length-1?" on":""}" data-peek="${i}" role="tab">${esc(s.label)}</button>`).join("")}</div>`
+    : "";
+  const track = `<div class="peek-track" data-peek-track>${list.map(s=>
+      `<div class="peek-slide"><div class="peek-attr">${s.attr}</div>${s.body}</div>`).join("")}</div>`;
+  return `<details class="srcpeek${many?" multi":""}"><summary>
+      <svg class="chev" width="11" height="13" viewBox="0 0 11 13" fill="none" aria-hidden="true"><path d="M2 1.5 L8.5 6.5 L2 11.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="peek-cue">${cue}<span class="peek-who">${who}</span></span>
+    </summary><div class="peek-body">${tabs}${track}</div></details>`;
+}
+
+// Tabs scroll the track; swiping the track updates the tabs. Both work alone,
+// so a learner who never notices the tabs can still swipe, and the other way round.
+function bindPeek(){
+  stage.querySelectorAll(".srcpeek.multi").forEach(d=>{
+    const track = d.querySelector("[data-peek-track]");
+    const tabs  = Array.from(d.querySelectorAll(".peek-tab"));
+    if(!track || !tabs.length) return;
+    const go = i => track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+    tabs.forEach(t => t.addEventListener("click", () => go(parseInt(t.dataset.peek,10))));
+    let tick = null;
+    track.addEventListener("scroll", () => {
+      clearTimeout(tick);
+      tick = setTimeout(() => {
+        const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        tabs.forEach((t,n) => t.classList.toggle("on", n === i));
+      }, 60);
+    });
+    // open on the source the learner saw last, which is the one they were reading
+    d.addEventListener("toggle", () => {
+      if(d.open) requestAnimationFrame(() => { track.scrollLeft = (tabs.length-1) * track.clientWidth; });
+    });
+  });
+}
+function stripTags(h){ return String(h||"").replace(/<[^>]+>/g,""); }
+
+// ============ SOURCE ============
+// Every source rendered so far, in order, so any later question can reopen all
+// of them. LAST_SOURCE is kept as the final entry for anything still reading it.
+let SOURCES_SEEN = [];
+let LAST_SOURCE = null;
+
+function renderSource(item){
+  const s=item.source;
+  LAST_SOURCE = { label: item.sourceLabel || item.tag || "the source", attr: s.attr, body: s.body };
+  if(!SOURCES_SEEN.some(x => x.label === LAST_SOURCE.label)) SOURCES_SEEN.push(LAST_SOURCE);
+  stage.innerHTML = `
+    <div class="card">
+      ${item.tag?`<div class="stage-tag">${esc(item.tag)}</div>`:""}
+      ${item.html||""}
+      <div class="source">
+        <div class="source-attr">${s.attr}</div>
+        <div class="source-body">${s.body}</div>
+        ${s.toggle?`<button class="toggle-btn" data-toggle>${s.toggleLabel||"What does this actually mean?"}</button><div class="toggle-body">${s.toggle}</div>`:""}
+      </div>
+      ${ktStrip(item.terms)}
+    </div>`;
+  bindToggles();
+}
+
+
+// A mark allocation is part of the teaching, but the notation is never
+// explained anywhere. Gloss it once, on the first assessed question that
+// carries one, pinned to that question so Back and forward show the same
+// screen twice.
+let _glossAt = null;
+function marksGloss(marks){
+  if(!marks || (_glossAt!==null && _glossAt!==state.idx)) return "";
+  const m = String(marks).match(/\((\d+)\s*x\s*(\d+)\)/);
+  if(!m) return "";
+  _glossAt = state.idx;
+  const pts = parseInt(m[1],10), each = parseInt(m[2],10);
+  const mk = each===1 ? "1 mark" : each+" marks";
+  const p = pts===1 ? `one point, worth ${mk}` : `${pts} separate points, each worth ${mk}`;
+  return `<div class="marks-gloss">That bracket is exam notation. It means the marker wants ${p}.</div>`;
+}
+
+// ============ QUESTION (mcq / order / sort) ============
+function renderQuestion(item){
+  if(item.mode==="order") return renderOrder(item);
+  if(item.mode==="sort") return renderSort(item);
+  return renderMCQ(item);
+}
+
+function renderMCQ(item){
+  const answered = state.revealed[state.idx];
+  if(!state.order[state.idx]){
+    const a=item.options.map((_,i)=>i);
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    state.order[state.idx]=a;
+  }
+  const order=state.order[state.idx];
+  const chip = item.level ? `<span class="chip ${chipCls(item.level)}">${item.level}</span>` : `<span class="chip chip-instinct">Instinct</span>`;
+  let opts="";
+  order.forEach((orig,pos)=>{
+    let cls="option", mark="";
+    if(answered){
+      if(orig===item.correct){ cls+=" correct"; mark=`<span class="opt-mark">&#10003;</span>`; }
+      else if(orig===state.answers[state.idx]){ cls+=" wrong"; mark=`<span class="opt-mark">&#10007;</span>`; }
+      else cls+=" dimmed";
+    } else if(state.answers[state.idx]===orig){ cls+=" selected"; }
+    opts+=`<button class="${cls}" data-orig="${orig}" ${answered?"disabled":""}><span class="opt-letter">${String.fromCharCode(65+pos)}</span><span class="opt-text">${item.options[orig]}</span>${mark}</button>`;
+  });
+  stage.innerHTML = `
+    <div class="card">
+      <div class="q-meta">${chip}${item.marks?`<span class="marks">${esc(item.marks)}</span>`:""}</div>${marksGloss(item.marks)}
+      ${sourcePeek(item)}
+      <div class="q-text">${item.q}</div>
+      <div class="options">${opts}</div>
+      ${answered?`<div class="explanation"><div class="expl-label">Why</div><div class="expl-text">${resolveOpts(item.explanation, order)}</div></div>`:""}
+    </div>`;
+  if(!answered){
+    stage.querySelectorAll(".option").forEach(b=>b.addEventListener("click",()=>{
+      state.answers[state.idx]=parseInt(b.dataset.orig,10);
+      state.revealed[state.idx]=true;
+      render();
+    }));
+  }
+  syncNav(true);
+}
+
+// order: tap to place into a numbered list, tap placed to remove; Check when all placed
+function renderOrder(item){
+  const answered = state.revealed[state.idx];
+  const st = state.interState[state.idx] || (state.interState[state.idx]={placed:[]});
+  const placed = st.placed;                       // array of content indices in chosen order
+  const remaining = item.items.map((_,i)=>i).filter(i=>!placed.includes(i));
+  let placedHtml = placed.map((ci,pos)=>{
+    let cls="inter-item inter-placed", mark="", should="";
+    if(answered){
+      const right = ci===item.answer[pos];
+      cls = "inter-item "+(right?"ok":"no");
+      mark = `<span class="inter-mark">${right?"&#10003;":"&#10007;"}</span>`;
+      if(!right) should = `<span class="inter-should">belongs at ${item.answer.indexOf(ci)+1}</span>`;
+    }
+    return `<button class="${cls}" data-placed="${ci}" ${answered?"disabled":""}><span class="rank">${pos+1}</span><span class="inter-body">${esc(item.items[ci])}${should}</span>${mark}</button>`;
+  }).join("");
+  // The pool is shuffled once and remembered, so an order question can never
+  // present its events already close to sequence.
+  if(!st.pool){
+    const a=item.items.map((_,i)=>i);
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    st.pool=a;
+  }
+  const poolOrder = st.pool.filter(ci=>remaining.includes(ci));
+  let poolHtml = poolOrder.map(ci=>`<button class="inter-item" data-pool="${ci}"><span class="rank">&bull;</span><span>${esc(item.items[ci])}</span></button>`).join("");
+  stage.innerHTML = `
+    <div class="card">
+      <div class="q-meta"><span class="chip ${item.level?chipCls(item.level):"chip-instinct"}">${item.level||"Instinct"}</span>${item.marks?`<span class="marks">${esc(item.marks)}</span>`:""}</div>${marksGloss(item.marks)}
+      ${sourcePeek(item)}
+      <div class="q-text">${item.q}</div>
+      <div class="inter">
+        <div class="inter-pool" id="placed">${placedHtml||`<div style="color:var(--fade);font-size:0.9rem;padding:0.4rem 0;">Choose an event below to start putting them in order.</div>`}</div>
+        ${remaining.length?`<div style="height:1px;background:rgba(8,25,30,0.14);margin:0.9rem 0;"></div><div class="inter-pool" id="pool">${poolHtml}</div>`:""}
+      </div>
+      ${answered?`<div class="explanation"><div class="expl-label">Why</div><div class="expl-text">${resolveOpts(item.explanation,null)}</div></div>`:""}
+    </div>`;
+  if(!answered){
+    stage.querySelectorAll("[data-pool]").forEach(b=>b.addEventListener("click",()=>{ placed.push(parseInt(b.dataset.pool,10)); renderOrder(item); }));
+    stage.querySelectorAll("[data-placed]").forEach(b=>b.addEventListener("click",()=>{ const ci=parseInt(b.dataset.placed,10); st.placed=placed.filter(x=>x!==ci); renderOrder(item); }));
+  }
+  const allPlaced = placed.length===item.items.length;
+  syncNavInteractive(allPlaced, answered, ()=>{
+    state.answers[state.idx]=placed.slice();
+    state.revealed[state.idx]=true; render();
+  });
+}
+
+// sort: two columns, tap an item's column button to place, tap placed to remove
+function renderSort(item){
+  const answered = state.revealed[state.idx];
+  const st = state.interState[state.idx] || (state.interState[state.idx]={col:{}});
+  const col = st.col;                              // content index -> 0/1
+  const unplaced = item.items.map((_,i)=>i).filter(i=>!(i in col));
+  const colCards = (which)=>item.items.map((it,ci)=>{
+    if(col[ci]!==which) return "";
+    let cls="inter-item inter-placed", mark="";
+    if(answered){
+      const right = item.answer[ci]===which;
+      cls="inter-item "+(right?"ok":"no");
+      mark = `<span class="inter-mark">${right?"&#10003;":"&#10007;"}</span>`;
+    }
+    return `<button class="${cls}" data-un="${ci}" ${answered?"disabled":""}><span class="inter-body">${esc(it)}</span>${mark}</button>`;
+  }).join("");
+  const pool = unplaced.map(ci=>`
+    <div class="inter-item" style="flex-direction:column;align-items:stretch;cursor:default;">
+      <span>${esc(item.items[ci])}</span>
+      <div class="sort-btns">
+        <button class="sort-place" data-place="${ci}" data-col="0">${esc(item.cols[0])}</button>
+        <button class="sort-place" data-place="${ci}" data-col="1">${esc(item.cols[1])}</button>
+      </div>
+    </div>`).join("");
+  stage.innerHTML = `
+    <div class="card">
+      <div class="q-meta"><span class="chip ${item.level?chipCls(item.level):"chip-instinct"}">${item.level||"Instinct"}</span>${item.marks?`<span class="marks">${esc(item.marks)}</span>`:""}</div>${marksGloss(item.marks)}
+      ${sourcePeek(item)}
+      <div class="q-text">${item.q}</div>
+      <div class="inter">
+        <div class="sort-cols">
+          <div class="sort-col"><h4>${esc(item.cols[0])}</h4>${colCards(0)}</div>
+          <div class="sort-col"><h4>${esc(item.cols[1])}</h4>${colCards(1)}</div>
+        </div>
+        ${unplaced.length?`<div style="height:1px;background:rgba(8,25,30,0.14);margin:0.9rem 0;"></div><div class="inter-pool">${pool}</div>`:""}
+      </div>
+      ${answered?`<div class="explanation"><div class="expl-label">Why</div><div class="expl-text">${resolveOpts(item.explanation,null)}</div></div>`:""}
+    </div>`;
+  if(!answered){
+    stage.querySelectorAll("[data-place]").forEach(b=>b.addEventListener("click",()=>{ col[parseInt(b.dataset.place,10)]=parseInt(b.dataset.col,10); renderSort(item); }));
+    stage.querySelectorAll("[data-un]").forEach(b=>b.addEventListener("click",()=>{ delete col[parseInt(b.dataset.un,10)]; renderSort(item); }));
+  }
+  const allPlaced = unplaced.length===0;
+  syncNavInteractive(allPlaced, answered, ()=>{
+    state.answers[state.idx]=Object.assign({},col);
+    state.revealed[state.idx]=true; render();
+  });
+}
+
+// ============ NAV ============
+function syncNav(isQuestion){
+  nav.classList.remove("hidden");
+  backBtn.disabled=false;
+  backBtn.innerHTML = state.idx===0 ? "&larr; Back to the start" : "&larr; Back";
+  nextBtn.style.display="";
+  nextBtn.disabled = isQuestion ? !state.revealed[state.idx] : false;
+  nextBtn.innerHTML = state.idx===FLOW.length-1 ? "See results &rarr;" : "Continue &rarr;";
+}
+// interactive items: replace Continue with a Check button until answered
+function syncNavInteractive(canCheck, answered, onCheck){
+  nav.classList.remove("hidden");
+  backBtn.disabled=false;
+  backBtn.innerHTML = state.idx===0 ? "&larr; Back to the start" : "&larr; Back";
+  if(answered){
+    nextBtn.style.display="";
+    nextBtn.disabled=false;
+    nextBtn.innerHTML = state.idx===FLOW.length-1 ? "See results &rarr;" : "Continue &rarr;";
+    nextBtn.onclick = defaultNext;
+  } else {
+    nextBtn.style.display="";
+    nextBtn.disabled=!canCheck;
+    nextBtn.innerHTML="Check &rarr;";
+    nextBtn.onclick = ()=>{ onCheck(); };
+  }
+}
+
+function defaultNext(){
+  if(state.idx<FLOW.length-1){ state.idx++; render(); } else showResults();
+}
+
+nextBtn.onclick = defaultNext;
+backBtn.addEventListener("click",()=>{
+  if(state.idx<=0){ state.idx=-1; renderCover(); }
+  else { state.idx--; render(); }
+});
+
+// ============ RENDER DISPATCH ============
+function render(){
+  window.scrollTo({top:0,behavior:"instant"});
+  if(state.idx===-1){ renderCover(); return; }
+  topBar.classList.remove("hidden");
+  document.getElementById("step-count").textContent=`Step ${state.idx+1} of ${FLOW.length}`;
+  document.getElementById("fill").style.width=((state.idx+1)/FLOW.length*100)+"%";
+  const item=FLOW[state.idx];
+  nextBtn.onclick = defaultNext;
+  switch(item.type){
+    case "story": renderStory(item); syncNav(false); break;
+    case "carousel": renderCarousel(item); /* nav handled inside */ syncNavCarousel(); break;
+    case "stat": renderStat(item); syncNav(false); break;
+    case "source": renderSource(item); syncNav(false); break;
+    case "question": renderQuestion(item); break;
+    default: renderContent(item); syncNav(false);
+  }
+}
+function syncNavCarousel(){
+  nav.classList.remove("hidden");
+  backBtn.disabled=false;
+  backBtn.innerHTML = state.idx===0 ? "&larr; Back to the start" : "&larr; Back";
+  nextBtn.style.display="";
+  nextBtn.innerHTML = state.idx===FLOW.length-1 ? "See results &rarr;" : "Continue &rarr;";
+  // disabled state already set inside renderCarousel
+}
+
+function bindToggles(){
+  bindPeek();
+  stage.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    b.nextElementSibling.classList.toggle("open");
+  }));
+}
+
+// ============ RESULTS ============
+function showResults(){
+  topBar.classList.add("hidden");
+  nav.classList.add("hidden");
+  let correct=0;
+  assessedIds.forEach(i=>{ if(isRight(i)) correct++; });
+  const total=assessedIds.length;
+  const pct = total?Math.round(correct/total*100):0;
+  let band="", desc="";
+  if(pct>=85){ band="Excellent"; desc=RESULTS.bands.excellent; }
+  else if(pct>=70){ band="Strong"; desc=RESULTS.bands.strong; }
+  else if(pct>=55){ band="Solid"; desc=RESULTS.bands.solid; }
+  else if(pct>=40){ band="Patchy"; desc=RESULTS.bands.patchy; }
+  else { band="Start again"; desc=RESULTS.bands.start; }
+  const rows=spine().map(sp=>{
+    const ids=assessedIds.filter(i=>FLOW[i].level===sp);
+    if(!ids.length) return "";
+    const g=ids.filter(i=>isRight(i)).length;
+    const p=Math.round(g/ids.length*100);
+    return `<div class="bd-row"><div class="bd-name">${sp}</div><div class="bd-bar"><div class="bd-fill" style="width:${p}%"></div></div><div class="bd-score">${g}/${ids.length}</div></div>`;
+  }).join("");
+  stage.innerHTML = `
+    <div class="results-head">
+      <div class="results-eyebrow">${RESULTS.eyebrow||"Lesson report"}</div>
+      <h1 class="results-title">${esc(RESULTS.title||"Where you stand")}</h1>
+    </div>
+    <div class="score-row">
+      <div class="score-block"><div class="score-num">${correct}<span class="score-den">/${total}</span></div><div class="score-label">Questions right</div></div>
+      <div class="score-block"><div class="score-num">${pct}<span class="score-den">%</span></div><div class="score-label">Accuracy</div></div>
+      <div class="score-block"><div class="score-word">${band}</div><div class="score-label">Band</div></div>
+    </div>
+    <div class="grade-desc">${desc}</div>
+    <div class="score-note">This lesson counts questions. The marks printed on each question are what the same question is worth in the exam, which is why the two numbers differ.</div>
+    <div class="breakdown"><div class="breakdown-label">By skill</div>${rows}</div>
+    <div class="results-actions">
+      <button class="btn-secondary" id="restart-btn">Restart lesson</button>
+      <button class="btn-primary" id="finish-btn">${esc(RESULTS.next||"Continue")} &rarr;</button>
+    </div>
+    ${RESULTS.footer?`<div style="text-align:center;margin-top:1.1rem;padding-bottom:4.5rem;font-size:0.92rem;color:var(--fade);">${esc(RESULTS.footer)}</div>`:""}`;
+  document.getElementById("restart-btn").addEventListener("click",()=>{
+    state.idx=-1; state.answers={}; state.revealed={}; state.order={}; state.carRead={}; state.interState={};
+    renderCover();
+  });
+  /* The button at the end of the lesson is the thing that continues. It does
+     not point at a control somewhere else on the page. */
+  document.getElementById("finish-btn").onclick = ()=>{ KulaLMS.advance(); };
+  KulaLMS.completed();
+}
+
+function isRight(i){
+  const item=FLOW[i]; const ans=state.answers[i];
+  if(ans===undefined) return false;
+  if(item.mode==="order") return JSON.stringify(ans)===JSON.stringify(item.answer);
+  if(item.mode==="sort"){ return item.items.every((_,ci)=>ans[ci]===item.answer[ci]); }
+  return ans===item.correct;
+}
+
+renderCover();
+})();
+
+
+/* ---- MODE TOGGLE ---------------------------------------------------------
+   Injects its own button so there is no stray markup, and lives inside the
+   single script block so a first-to-last script extraction still parses. */
+(function(){
+  /* What is stored is the mode the learner chose, "light" or "dark". Never a
+     class name, and never "native": those describe nothing on a unit built the
+     other way round, so the choice did not survive crossing between a source
+     unit and an essay unit. For an essay unit set NATIVE "dark", FLIP "light",
+     CLS "bright". Nothing else changes. */
+  var NATIVE = "light";   // the mode the stylesheet produces with no class on body
+  var FLIP   = "dark";    // the mode the class produces
+  var CLS    = "dark";    // the class that produces FLIP in this unit
+  /* The unit OPENS in dark. body carries the class in the markup rather than
+     having it added here, so there is no flash of the light ground before
+     this script runs at the foot of the document. All this block does is
+     honour a learner who has already chosen otherwise. */
+  var stored = null;
+  try{ stored = localStorage.getItem("kula-mode"); }catch(e){}
+  if(stored === NATIVE) document.body.classList.remove(CLS);
+  else if(stored === FLIP) document.body.classList.add(CLS);
+  else if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) document.body.classList.add(CLS);
+  var SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>';
+  var MOON='<path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/>';
+  var b=document.getElementById("kula-mode-toggle");
+  if(!b){
+    b=document.createElement("button");
+    b.className="mode-toggle"; b.id="kula-mode-toggle"; b.type="button";
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" id="mode-icon"></svg><span id="mode-label"></span>';
+    document.body.appendChild(b);
+  }
+  var lab=document.getElementById("mode-label"), ic=document.getElementById("mode-icon");
+  function paint(){
+    var flipped = document.body.classList.contains(CLS);
+    var showing = flipped ? FLIP : NATIVE;
+    var offering = showing==="dark" ? "light" : "dark";
+    lab.textContent = offering==="light" ? "Light mode" : "Dark mode";
+    ic.innerHTML = offering==="light" ? SUN : MOON;
+    b.setAttribute("aria-pressed", showing==="dark" ? "true" : "false");
+    b.setAttribute("aria-label", "Switch to " + offering + " mode");
+  }
+  b.addEventListener("click",function(){
+    var flipped=document.body.classList.toggle(CLS);
+    try{ localStorage.setItem("kula-mode", flipped ? FLIP : NATIVE); }catch(e){}
+    paint();
+  });
+  paint();
+
+})();
+</script>
+
+<script>
+/* The Why block takes the colour of the outcome. Done after render because this
+   engine builds the block in several places. It writes only when something has
+   actually changed and disconnects while writing: an earlier version wrote every
+   time, which re-triggered the observer and froze the page. */
+(function(){
+  var obs = null;
+  function tag(){
+    if(!document || !document.querySelector) return;
+    var ex = document.querySelector(".explanation");
+    if(!ex) return;
+    var right;
+    if(document.querySelector(".option.wrong, .option-btn.wrong, .inter-item.no")) right = false;
+    else if(document.querySelector(".option.correct, .option-btn.correct, .inter-item.ok")) right = true;
+    else return;
+    var wantCls = right ? "ok" : "no";
+    var wantLab = right ? "Correct" : "Not this one";
+    var lab = ex.querySelector(".expl-label");
+    if(ex.classList.contains(wantCls) && (!lab || lab.textContent === wantLab)) return;
+    if(obs) obs.disconnect();
+    ex.classList.toggle("ok", right);
+    ex.classList.toggle("no", !right);
+    if(lab && lab.textContent !== wantLab) lab.textContent = wantLab;
+    if(obs && document.body) obs.observe(document.body,{childList:true,subtree:true});
+  }
+  function safeTag(){ try{ tag(); }catch(e){} }
+  document.addEventListener("click", safeTag);
+  document.addEventListener("click", function(){ setTimeout(safeTag, 0); });
+  if(document.body){ obs = new MutationObserver(safeTag); obs.observe(document.body,{childList:true,subtree:true}); }
+})();
+</script>
+</body>
+</html>
